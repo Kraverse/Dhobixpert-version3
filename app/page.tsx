@@ -1,3 +1,4 @@
+import { Assistant } from "@/components/assistant/Assistant";
 import { Faq } from "@/components/home/Faq";
 import { Hero } from "@/components/home/Hero";
 import { HowItWorks } from "@/components/home/HowItWorks";
@@ -24,6 +25,7 @@ export default function HomePage() {
       <Footer />
       <PrototypeNote />
       <MobileBar />
+      <Assistant />
     </div>
   );
 }
