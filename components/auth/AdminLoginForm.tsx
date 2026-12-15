@@ -31,11 +31,14 @@ export function AdminLoginForm() {
     }
     await signOutFirebase();
     setBusy(false);
-    setError(
-      response.status === 403
-        ? "This Google account is not allowed to use the admin area."
-        : "Admin login is not available right now. Please try again later.",
-    );
+    const data = (await response.json().catch(() => ({}))) as { error?: string };
+    if (response.status === 403) {
+      setError("This Google account is not allowed to use the admin area.");
+    } else if (data.error === "server-not-configured") {
+      setError("Google sign-in works, but the server is not configured for admin login yet. Check the server settings (service account).");
+    } else {
+      setError("Admin login is not available right now. Please try again later.");
+    }
   }
 
   return (

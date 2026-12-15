@@ -27,7 +27,7 @@ export async function POST(request: Request) {
   }
   const auth = await getAdminAuth();
   if (!auth) {
-    return NextResponse.json({ error: "not-connected" }, { status: 503, headers: noStore });
+    return NextResponse.json({ error: "server-not-configured" }, { status: 503, headers: noStore });
   }
 
   const result = await startSession(auth, idToken, parsePortal(body?.portal));

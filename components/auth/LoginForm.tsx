@@ -54,10 +54,16 @@ export function LoginForm() {
     if (response.ok) {
       const data = await response.json();
       setMe(data.user);
-    } else if (response.status === 503) {
-      setMessage({ kind: "info", text: "Login is not set up on this site yet. Please book on WhatsApp for now." });
+      return;
+    }
+    await signOutFirebase();
+    const data = (await response.json().catch(() => ({}))) as { error?: string };
+    if (data.error === "server-not-configured") {
+      // Google sign-in works in the browser, but the server cannot start a session yet.
+      setMessage({ kind: "info", text: "Google sign-in is ready, but our server is still being set up, so we cannot log you in yet. Please book on WhatsApp for now." });
+    } else if (data.error === "profile-failed" || response.status === 503) {
+      setMessage({ kind: "error", text: "We could not save your account right now. Please try again in a minute." });
     } else {
-      await signOutFirebase();
       setMessage({ kind: "error", text: "We could not log you in. Please try again." });
     }
   }

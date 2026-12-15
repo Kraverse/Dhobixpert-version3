@@ -136,3 +136,15 @@ describe("GET /api/admin/me (protected admin API)", () => {
     expect(await r.json()).toEqual({ email: "katkekartik07@gmail.com" });
   });
 });
+
+describe("POST /api/auth/session: server configuration", () => {
+  it("says the server is not configured, distinct from a client-side problem", async () => {
+    vi.resetModules();
+    vi.doMock("@/lib/firebase-admin", () => ({ getAdminAuth: async () => null, getAdminDb: async () => null }));
+    const { POST } = await import("@/app/api/auth/session/route");
+    const r = await POST(json({ idToken: "CUSTOMER_TOKEN", portal: "customer" }));
+    expect(r.status).toBe(503);
+    expect(await r.json()).toEqual({ error: "server-not-configured" });
+    vi.doUnmock("@/lib/firebase-admin");
+  });
+});
