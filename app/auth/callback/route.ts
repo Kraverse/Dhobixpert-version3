@@ -1,15 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ADMIN_EMAILS, ACCESS_COOKIE, REFRESH_COOKIE, PKCE_COOKIE, authCookieOptions, supabaseAuthConfig } from "@/lib/supabase-auth";
+import { ACCESS_COOKIE, REFRESH_COOKIE, PKCE_COOKIE, PORTAL_COOKIE, authCookieOptions, supabaseAuthConfig } from "@/lib/supabase-auth";
 import { isAllowlistedAdmin } from "@/lib/auth-policy";
+import { upsertCustomerProfile } from "@/lib/customers";
+import { customerStore } from "@/lib/customers-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
-  const portal = request.nextUrl.searchParams.get("portal") === "admin" ? "admin" : "customer";
+  // The portal comes from the cookie set when login started, not from the callback URL.
+  const portal = request.cookies.get(PORTAL_COOKIE)?.value === "admin" ? "admin" : "customer";
   const code = request.nextUrl.searchParams.get("code");
   const verifier = request.cookies.get(PKCE_COOKIE)?.value;
-  const fail = (reason: string) => NextResponse.redirect(new URL(portal === "admin" ? `/admin/login?error=${reason}` : "/login?error=oauth", request.url));
+  const fail = (reason: string) => {
+    const response = NextResponse.redirect(new URL(portal === "admin" ? `/admin/login?error=${reason}` : "/login?error=oauth", request.url));
+    response.cookies.set(PKCE_COOKIE, "", authCookieOptions(0));
+    response.cookies.set(PORTAL_COOKIE, "", authCookieOptions(0));
+    return response;
+  };
   if (!code || !verifier) return fail("oauth");
 
   try {
@@ -34,11 +42,24 @@ export async function GET(request: NextRequest) {
     if (!email || !verified || !providers.includes("google")) return fail("oauth");
     if (portal === "admin" && !isAllowlistedAdmin(email, true)) return fail("forbidden");
 
+    // Customer profile in Firestore. Best effort: a Firebase problem must not block login.
+    try {
+      await upsertCustomerProfile(customerStore, {
+        uid: String(user.id),
+        email,
+        name: typeof user.user_metadata?.full_name === "string" ? user.user_metadata.full_name : null,
+        picture: typeof user.user_metadata?.avatar_url === "string" ? user.user_metadata.avatar_url : null,
+      });
+    } catch {
+      console.error("Customer profile could not be saved. Check the Firebase service account.");
+    }
+
     const destination = new URL(portal === "admin" ? "/admin" : "/login", request.url);
     const response = NextResponse.redirect(destination);
     response.cookies.set(ACCESS_COOKIE, tokens.access_token, authCookieOptions(Math.min(Number(tokens.expires_in) || 3600, 3600)));
     response.cookies.set(REFRESH_COOKIE, tokens.refresh_token, authCookieOptions(60 * 60 * 24 * 30));
     response.cookies.set(PKCE_COOKIE, "", authCookieOptions(0));
+    response.cookies.set(PORTAL_COOKIE, "", authCookieOptions(0));
     return response;
   } catch {
     return fail("oauth");

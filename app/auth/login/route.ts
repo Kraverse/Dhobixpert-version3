@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { PKCE_COOKIE, authCookieOptions, supabaseAuthConfig } from "@/lib/supabase-auth";
+import { PKCE_COOKIE, PORTAL_COOKIE, authCookieOptions, supabaseAuthConfig } from "@/lib/supabase-auth";
 import { randomBytes, createHash } from "node:crypto";
 
 export const runtime = "nodejs";
@@ -8,8 +8,10 @@ export async function GET(request: NextRequest) {
   const verifier = randomBytes(32).toString("base64url");
   const challenge = createHash("sha256").update(verifier).digest("base64url");
   const { url, key } = supabaseAuthConfig();
-  const callback = new URL("/auth/callback", request.url);
-  callback.searchParams.set("portal", portal);
+  // The callback URL is this deployment's own origin, with NO query string. Supabase only
+  // accepts redirect_to values that match its Redirect URLs list, and an extra ?portal=
+  // would miss the list and fall back to the Site URL (production). The portal travels in a cookie.
+  const callback = new URL("/auth/callback", request.nextUrl.origin);
   const authorize = new URL(`${url}/auth/v1/authorize`);
   authorize.searchParams.set("provider", "google");
   authorize.searchParams.set("redirect_to", callback.toString());
@@ -19,5 +21,6 @@ export async function GET(request: NextRequest) {
   authorize.searchParams.set("apikey", key);
   const response = NextResponse.redirect(authorize);
   response.cookies.set(PKCE_COOKIE, verifier, authCookieOptions(600));
+  response.cookies.set(PORTAL_COOKIE, portal, authCookieOptions(600));
   return response;
 }

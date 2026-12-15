@@ -24,7 +24,15 @@ Set local environment values in `.env.local` (never commit it). See `.env.exampl
 - Only the verified Google account in `lib/auth-policy.ts` may enter the admin portal. Admin checks run server-side on every admin page and API.
 - Supabase's existing `auth_user_profile_after_insert` trigger creates the corresponding `public.profiles` row. Existing schema and data are not modified by this branch.
 
-In Supabase Auth, enable Google and add `https://dhobixpert.com/auth/callback` (plus the Vercel Preview callback URL) to the redirect allow list. In Google Cloud, the authorized redirect URI must be the Supabase project's Google callback URL shown on the Supabase Google provider page.
+In Supabase Auth, enable Google and add these exact entries to **Redirect URLs** (no query strings):
+- `https://dhobixpert.com/auth/callback`
+- `https://*-kk1dgca-5078s-projects.vercel.app/auth/callback` (every Preview deployment of this project)
+
+The login route sends `redirect_to` as the current deployment's own `/auth/callback`. Supabase only accepts values that match this list. A value that does not match falls back to the Site URL (production), which causes logins started on Preview to land on `dhobixpert.com/?code=…`. The portal (customer or admin) is stored in the `dx_sb_portal` cookie, not in the callback URL.
+
+In Google Cloud, the authorized redirect URI must be the Supabase project's Google callback URL shown on the Supabase Google provider page.
+
+Environment: the Supabase publishable key may be set as `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` or `NEXT_PUBLIC_SUPABASE_ANON_KEY` (the name used on Vercel).
 
 ## Firebase scope
 

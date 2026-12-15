@@ -4,6 +4,8 @@ import { ADMIN_EMAILS, SESSION_COOKIE_NAME, isAllowlistedAdmin, readCookie } fro
 export const ACCESS_COOKIE = "dx_sb_access";
 export const REFRESH_COOKIE = "dx_sb_refresh";
 export const PKCE_COOKIE = "dx_sb_pkce";
+/** Which portal the login started on ("customer" or "admin"). Set at login, read at callback. */
+export const PORTAL_COOKIE = "dx_sb_portal";
 
 export type SessionUser = {
   uid: string;
@@ -15,7 +17,8 @@ export type SessionUser = {
 
 function config() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  // Same key under either name. Vercel holds it as NEXT_PUBLIC_SUPABASE_ANON_KEY.
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) throw new Error("Supabase Auth is not configured");
   return { url: url.replace(/\/$/, ""), key };
 }

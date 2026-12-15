@@ -126,3 +126,49 @@ describe("access token freshness", () => {
     expect(accessTokenExpiresSoon("not-a-jwt")).toBe(true);
   });
 });
+
+import { NextRequest } from "next/server";
+import { GET as loginStart } from "@/app/auth/login/route";
+import { GET as oauthCallback } from "@/app/auth/callback/route";
+
+/** The redirect_to value Supabase is asked to return to, read from the authorize URL. */
+const redirectToOf = (location: string) => new URL(location).searchParams.get("redirect_to");
+
+describe("OAuth start: the callback stays on the deployment where login began", () => {
+  const PREVIEW = "https://dhobyexpert-git-feature-supabase-kk1dgca-5078s-projects.vercel.app";
+  const PRODUCTION = "https://dhobixpert.com";
+
+  it("returns a Preview login to the Preview deployment, with no query string", async () => {
+    const r = await loginStart(new NextRequest(`${PREVIEW}/auth/login?portal=admin`));
+    expect(redirectToOf(r.headers.get("location") ?? "")).toBe(`${PREVIEW}/auth/callback`);
+  });
+
+  it("returns a Production login to dhobixpert.com, with no query string", async () => {
+    const r = await loginStart(new NextRequest(`${PRODUCTION}/auth/login?portal=customer`));
+    expect(redirectToOf(r.headers.get("location") ?? "")).toBe(`${PRODUCTION}/auth/callback`);
+  });
+
+  it("never sends a Preview login back to production, whatever the request host", async () => {
+    const r = await loginStart(new NextRequest(`${PREVIEW}/auth/login?portal=customer`));
+    expect(redirectToOf(r.headers.get("location") ?? "")).not.toContain("dhobixpert.com");
+  });
+
+  it("stores the portal and PKCE verifier in cookies on the same host", async () => {
+    const r = await loginStart(new NextRequest(`${PREVIEW}/auth/login?portal=admin`));
+    const cookies = r.headers.get("set-cookie") ?? "";
+    expect(cookies).toMatch(/dx_sb_portal=admin/);
+    expect(cookies).toMatch(/dx_sb_pkce=/);
+  });
+});
+
+describe("OAuth callback guards", () => {
+  it("refuses a callback with no PKCE verifier cookie (reused or foreign code)", async () => {
+    const r = await oauthCallback(new NextRequest("https://dhobixpert.com/auth/callback?code=abc"));
+    expect(r.headers.get("location")).toMatch(/\/login\?error=oauth$/);
+  });
+
+  it("refuses an admin callback with no code", async () => {
+    const r = await oauthCallback(new NextRequest("https://dhobixpert.com/auth/callback", { headers: { cookie: "dx_sb_portal=admin; dx_sb_pkce=v" } }));
+    expect(r.headers.get("location")).toMatch(/\/admin\/login\?error=oauth$/);
+  });
+});
