@@ -36,7 +36,7 @@ Optional settings go in a `.env.local` file (never commit it). See `.env.example
 | 2     | Booking a pickup: services, pickup day, details, review         | Done   |
 | 3     | Confirmation, order tracking page, log in screens               | Done (log in not connected) |
 | 3b    | "Ask DhobiXpert" AI chat on the front page                      | Done (needs Groq key) |
-| 4     | Database (Firebase Firestore): save bookings, then tracking, prices | In progress: save-first flow built, Firestore console setup and live test pending |
+| 4     | Database (Firebase Firestore): save bookings, tracking, prices | In progress: saving tested; tracking built, needs service account key |
 | 3c    | Payment screen (not started)                                    |        |
 | 5     | Admin dashboard                                                 |        |
 | 6     | Deploy to Vercel and go live: payments, privacy policy, terms   |        |
@@ -68,7 +68,11 @@ Optional settings go in a `.env.local` file (never commit it). See `.env.example
   confirming with the business.
 - Pickup is one time window (`SITE.pickupWindow` in `lib/site.ts`).
 - Customer details are kept only while the page is open. A refresh clears them.
-- Track order and Log in are placeholders.
+- Track order shows the real status only when `FIREBASE_SERVICE_ACCOUNT_JSON` is set
+  (see `.env.example`). Until then it says tracking is not connected. The server route
+  `app/api/track` returns only reference, status, pickup day and time, items and total.
+  Phone and address are never returned.
+- Log in is a placeholder until Firebase sign-in is set up.
 - The chosen services are remembered only in the visitor's browser.
 - Mobile numbers are Indian only: a fixed +91 followed by 10 digits.
 - Service photos load from pexels.com. Replace them with your own photos before launch.
