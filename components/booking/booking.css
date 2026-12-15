@@ -92,3 +92,10 @@
   background: var(--soft); color: var(--ink); font-weight: 600;
 }
 .phone-input input { border-radius: 0 var(--radius) var(--radius) 0; min-width: 0; }
+
+/* Shown when the booking could not be saved (nothing is sent to WhatsApp then) */
+.send-error {
+  margin-top: 16px; padding: 14px 16px; border-radius: var(--radius);
+  border: 2px solid #b42318; background: #fef3f2; color: #7a271a;
+}
+.send-error p { margin: 4px 0; }

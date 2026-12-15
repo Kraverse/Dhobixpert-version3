@@ -1,9 +1,8 @@
 "use client";
 
-import { bookingLink } from "@/lib/booking";
 import { formatRupees, type buildQuote } from "@/lib/pricing";
 import { formatPickupDay } from "@/lib/schedule";
-import { NEW_TAB, SITE } from "@/lib/site";
+import { SITE } from "@/lib/site";
 import type { Details } from "@/lib/details";
 
 type Quote = ReturnType<typeof buildQuote>;
@@ -15,14 +14,18 @@ export function ReviewStep({
   details,
   onEdit,
   onBack,
-  onSent,
+  onSend,
+  sending,
+  sendError,
 }: {
   quote: Quote;
   pickupDate: string;
   details: Details;
   onEdit: (step: number) => void;
   onBack: () => void;
-  onSent: () => void;
+  onSend: () => void;
+  sending: boolean;
+  sendError: string | null;
 }) {
   return (
     <section aria-labelledby="step-review">
@@ -64,16 +67,27 @@ export function ReviewStep({
       </ReviewBlock>
 
       <div className="booking-bar">
-        <button type="button" className="btn btn-line" onClick={onBack}>
+        <button type="button" className="btn btn-line" onClick={onBack} disabled={sending}>
           Back
         </button>
-        <a className="btn btn-orange" href={bookingLink(quote, pickupDate, details)} onClick={onSent} {...NEW_TAB}>
-          Send booking on WhatsApp
-        </a>
+        <button type="button" className="btn btn-orange" onClick={onSend} disabled={sending} aria-busy={sending}>
+          {sending ? "Saving your booking..." : "Confirm and send on WhatsApp"}
+        </button>
       </div>
-      <p className="small muted">
-        Your booking is not saved on the website yet. WhatsApp sends it to us, and we confirm it with you there.
-      </p>
+      {sendError ? (
+        <div className="send-error" role="alert">
+          <p>
+            <strong>Your booking was not saved.</strong> {sendError}
+          </p>
+          <p className="small">
+            Nothing was sent. Please try again. You can also call or WhatsApp us, and we will book it for you.
+          </p>
+        </div>
+      ) : (
+        <p className="small muted">
+          Your booking is saved when you confirm. WhatsApp then opens so you can send it to us.
+        </p>
+      )}
     </section>
   );
 }

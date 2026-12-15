@@ -19,6 +19,12 @@ export type SaveResult = { ok: true } | { ok: false; reason: "not-connected" | "
 export const BOOKINGS_COLLECTION = "bookings";
 
 /**
+ * Firestore keeps waiting when the network is down instead of failing, so the save
+ * gets a time limit. After it, the customer sees an error and nothing is sent.
+ */
+export const SAVE_TIMEOUT_MS = 10000;
+
+/**
  * Saves a booking to Firestore. Never throws: the caller always continues to WhatsApp,
  * so a database problem never stops a customer from booking.
  */
@@ -28,10 +34,19 @@ export async function saveBooking(record: BookingRecord): Promise<SaveResult> {
     const { initializeApp, getApps } = await import("firebase/app");
     const { getFirestore, doc, setDoc, serverTimestamp } = await import("firebase/firestore");
     const app = getApps()[0] ?? initializeApp(firebaseConfig as Record<string, string>);
-    await setDoc(doc(getFirestore(app), BOOKINGS_COLLECTION, record.reference), {
+    const write = setDoc(doc(getFirestore(app), BOOKINGS_COLLECTION, record.reference), {
       ...record,
       createdAt: serverTimestamp(),
     });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const limit = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error("Timed out saving booking")), SAVE_TIMEOUT_MS);
+    });
+    try {
+      await Promise.race([write, limit]);
+    } finally {
+      clearTimeout(timer);
+    }
     return { ok: true };
   } catch (err) {
     console.error("Could not save booking", err);
