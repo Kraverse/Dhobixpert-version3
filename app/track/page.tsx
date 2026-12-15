@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/components/ComingSoon";
+import { TrackForm } from "@/components/track/TrackForm";
 import { ContactBar } from "@/components/site/ContactBar";
 import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
@@ -12,11 +12,13 @@ export default function TrackPage() {
     <div className="app">
       <ContactBar />
       <Header />
-      <ComingSoon
-        title="Track your order"
-        text="Online order tracking is coming in a later phase. Message or call us and we will tell you where your order is."
-        message="Hi DhobiXpert, I'd like to check my order."
-      />
+      <main className="flow">
+        <div className="wrap narrow">
+          <h1>Track your order</h1>
+          <p className="lead">Enter the booking reference you received when you sent your booking.</p>
+          <TrackForm />
+        </div>
+      </main>
       <Footer />
       <PrototypeNote />
     </div>

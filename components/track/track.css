@@ -1,0 +1,30 @@
+/* Styles for the order tracking page (Phase 3). */
+.track { margin-top: 16px; display: grid; gap: 24px; }
+.track-form { display: grid; gap: 8px; }
+.track-form label { font-weight: 600; color: var(--ink); }
+.track-row { display: flex; gap: 8px; }
+.track-row input {
+  flex: 1; min-width: 0; padding: 12px 14px; font: inherit; letter-spacing: 0.04em;
+  border: 2px solid var(--line); border-radius: var(--radius); background: var(--white); color: var(--ink);
+  text-transform: uppercase;
+}
+.track-row input:focus-visible { outline: 3px solid var(--navy); outline-offset: 0; }
+.track-row input[aria-invalid="true"] { border-color: var(--bad); }
+.track-row .btn { min-height: 48px; }
+.field-error { color: var(--bad); font-size: 0.9rem; font-weight: 600; }
+.track-result {
+  display: grid; gap: 10px; padding: 16px; border: 1px solid var(--line);
+  border-top: 5px solid var(--navy); border-radius: var(--radius-lg); background: var(--white);
+}
+.track-result p { margin: 0; }
+.track-h { margin: 8px 0 0; }
+.track-steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; }
+.track-steps li { display: flex; gap: 12px; padding-bottom: 16px; position: relative; }
+.track-steps li:not(:last-child)::before {
+  content: ""; position: absolute; left: 11px; top: 26px; bottom: 0; width: 2px; background: var(--line);
+}
+.track-steps li div { display: grid; gap: 2px; }
+.track-dot {
+  display: grid; place-items: center; flex: none; width: 24px; height: 24px;
+  border-radius: 50%; background: var(--soft); color: var(--muted); border: 2px solid var(--line);
+}

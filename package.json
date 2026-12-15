@@ -13,6 +13,7 @@
     "preview": "node scripts/build-preview.mjs"
   },
   "dependencies": {
+    "firebase": "^13.5.1",
     "next": "^16.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

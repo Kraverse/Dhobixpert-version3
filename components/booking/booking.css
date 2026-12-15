@@ -1,0 +1,94 @@
+/* Styles for the booking flow (Phase 2). Uses the variables in app/globals.css. */
+/* Booking flow (Phase 2) */
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  list-style: none;
+  padding: 0;
+  margin: 16px 0 24px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.steps li { display: flex; align-items: center; gap: 6px; }
+.steps span {
+  display: inline-grid; place-items: center;
+  width: 24px; height: 24px; border-radius: 50%;
+  border: 2px solid var(--line); font-weight: 700; font-size: 0.8rem;
+}
+.steps .is-current { color: var(--navy); font-weight: 700; }
+.steps .is-current span { border-color: var(--navy); background: var(--navy); color: var(--white); }
+.steps .is-done span { border-color: var(--navy); color: var(--navy); }
+
+.svc-list { list-style: none; padding: 0; margin: 16px 0; display: grid; gap: 10px; }
+.svc-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px; border: 2px solid var(--line); border-radius: var(--radius);
+  background: var(--white);
+}
+.svc-row.is-on { border-color: var(--navy); background: var(--tint); }
+.svc-icon {
+  display: grid; place-items: center; flex: none;
+  width: 30px; height: 30px; border-radius: 50%;
+  background: var(--soft); color: var(--muted);
+}
+.svc-row.is-on .svc-icon { background: var(--orange); color: var(--ink); }
+.svc-info { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.svc-add { min-height: 40px; padding: 6px 16px; }
+
+.stepper { display: flex; align-items: center; gap: 4px; flex: none; }
+.stepper button {
+  width: 40px; height: 40px; border-radius: var(--radius);
+  border: 1px solid var(--line); background: var(--white);
+  color: var(--navy); font-size: 1.2rem; font-weight: 700; cursor: pointer;
+}
+.stepper output { min-width: 72px; text-align: center; font-weight: 600; font-size: 0.9rem; }
+
+.on-request { display: flex; align-items: center; gap: 6px; }
+.booking-bar {
+  position: sticky; bottom: 0;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin-top: 16px; padding: 14px 0;
+  background: var(--white); border-top: 1px solid var(--line);
+}
+.booking-bar div { display: grid; }
+.booking-bar .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.day-grid { display: grid; gap: 10px; margin: 16px 0; grid-template-columns: 1fr; }
+@media (min-width: 560px) { .day-grid { grid-template-columns: 1fr 1fr; } }
+.day-option {
+  display: grid; gap: 2px; padding: 14px 16px; cursor: pointer;
+  border: 2px solid var(--line); border-radius: var(--radius); background: var(--white);
+}
+.day-option input { position: absolute; opacity: 0; pointer-events: none; }
+.day-option:hover { border-color: var(--navy); }
+.day-option.is-on { border-color: var(--navy); background: var(--tint); }
+.day-option:has(input:focus-visible) { outline: 3px solid var(--navy); }
+
+.details { display: grid; gap: 16px; margin-top: 16px; }
+.field { display: grid; gap: 6px; }
+.field label { font-weight: 600; color: var(--ink); }
+.field input, .field textarea {
+  width: 100%; padding: 12px 14px; font: inherit; color: var(--ink);
+  border: 2px solid var(--line); border-radius: var(--radius); background: var(--white);
+}
+.field input:focus-visible, .field textarea:focus-visible { outline: 3px solid var(--navy); outline-offset: 0; }
+.field input[aria-invalid="true"], .field textarea[aria-invalid="true"] { border-color: var(--bad); }
+.field-error { color: var(--bad); font-size: 0.9rem; font-weight: 600; }
+
+.review-block { border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 16px; margin-top: 12px; background: var(--white); }
+.review-head { display: flex; justify-content: space-between; align-items: center; }
+.review-head h3 { margin: 0; font-size: 1.05rem; }
+.review-block p { margin: 8px 0 0; }
+.review-list { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
+.review-list li { display: flex; justify-content: space-between; gap: 12px; }
+.link-btn { background: none; border: 0; padding: 4px 0; color: var(--navy); font-weight: 600; cursor: pointer; text-decoration: underline; }
+
+.phone-input { display: flex; align-items: stretch; }
+.phone-input .phone-prefix {
+  display: grid; place-items: center; padding: 0 14px;
+  border: 2px solid var(--line); border-right: 0;
+  border-radius: var(--radius) 0 0 var(--radius);
+  background: var(--soft); color: var(--ink); font-weight: 600;
+}
+.phone-input input { border-radius: 0 var(--radius) var(--radius) 0; min-width: 0; }
