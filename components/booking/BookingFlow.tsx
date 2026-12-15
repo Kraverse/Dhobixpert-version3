@@ -35,7 +35,7 @@ export function BookingFlow() {
         <h1>Book a pickup</h1>
 
         {step < 4 && (
-        <ol className="steps" aria-label="Booking progress">
+        <ol className="booking-steps" aria-label="Booking progress">
           {STEPS.map((label, i) => (
             <li key={label} className={i === step ? "is-current" : i < step ? "is-done" : ""} aria-current={i === step ? "step" : undefined}>
               <span>{i + 1}</span> {label}
