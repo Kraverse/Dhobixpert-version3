@@ -1,103 +1,65 @@
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-// The Admin SDK is replaced with a fake, so these tests exercise the real guards.
-// The fake accepts three cookies: "ADMIN" (approved admin), "CUSTOMER" (ordinary user),
-// and anything else is treated as expired or forged.
-const fake = vi.hoisted(() => {
-  const users: Record<string, { uid: string; email: string; email_verified: boolean }> = {
-    ADMIN: { uid: "a1", email: "katkekartik07@gmail.com", email_verified: true },
-    CUSTOMER: { uid: "c1", email: "asha@example.com", email_verified: true },
-  };
-  return {
-    auth: {
-      verifyIdToken: async (t: string) => {
-        if (t === "ADMIN_TOKEN") return users.ADMIN;
-        if (t === "CUSTOMER_TOKEN") return users.CUSTOMER;
-        throw new Error("invalid");
-      },
-      createSessionCookie: async (t: string) => (t === "ADMIN_TOKEN" ? "ADMIN" : "CUSTOMER"),
-      verifySessionCookie: async (c: string) => {
-        if (users[c]) return users[c];
-        throw new Error("session-cookie-expired");
-      },
-    },
-  };
+// Supabase Auth is replaced by a fake /auth/v1/user endpoint, so these tests exercise the real
+// verification rules in lib/supabase-auth.ts and the real route guards.
+// Bearer tokens map to users; anything unknown is refused like an expired or forged token.
+const USERS: Record<string, Record<string, unknown>> = {
+  "tok-admin": {
+    id: "a1", email: "katkekartik07@gmail.com", email_confirmed_at: "2026-01-01T00:00:00Z",
+    app_metadata: { providers: ["google"] }, user_metadata: { full_name: "Kartik" },
+  },
+  "tok-customer": {
+    id: "c1", email: "asha@example.com", email_confirmed_at: "2026-01-01T00:00:00Z",
+    app_metadata: { providers: ["google"] }, user_metadata: { name: "Asha" },
+  },
+  "tok-unverified": { id: "u1", email: "new@example.com", app_metadata: { providers: ["google"] } },
+  "tok-email-login": {
+    id: "e1", email: "pw@example.com", email_confirmed_at: "2026-01-01T00:00:00Z",
+    app_metadata: { providers: ["email"] },
+  },
+};
+
+const SUPABASE_URL = "https://project.supabase.co";
+const ORIGINAL_FETCH = globalThis.fetch;
+
+beforeAll(() => {
+  process.env.NEXT_PUBLIC_SUPABASE_URL = SUPABASE_URL;
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_test";
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url === `${SUPABASE_URL}/auth/v1/user`) {
+      const auth = new Headers(init?.headers).get("Authorization") ?? "";
+      const user = USERS[auth.replace("Bearer ", "")];
+      return user
+        ? new Response(JSON.stringify(user), { status: 200 })
+        : new Response(JSON.stringify({ message: "invalid JWT" }), { status: 401 });
+    }
+    throw new Error(`unexpected fetch in test: ${url}`);
+  }) as typeof fetch;
 });
 
-vi.mock("@/lib/firebase-admin", () => ({
-  getAdminAuth: async () => fake.auth,
-  getAdminDb: async () => null,
-}));
-vi.mock("@/lib/customers-server", () => ({
-  customerStore: { upsert: async () => ({ created: true }) },
-}));
+afterAll(() => {
+  globalThis.fetch = ORIGINAL_FETCH;
+});
 
-import { POST as sessionPost, DELETE as sessionDelete } from "@/app/api/auth/session/route";
+import { DELETE as sessionDelete } from "@/app/api/auth/session/route";
 import { GET as meGet } from "@/app/api/auth/me/route";
 import { GET as adminMe } from "@/app/api/admin/me/route";
+import { accessTokenExpiresSoon } from "@/lib/supabase-auth";
 
 const BASE = "https://dhobixpert.example";
-const json = (body: unknown, origin = BASE) =>
-  new Request(`${BASE}/api/auth/session`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", origin },
-    body: JSON.stringify(body),
-  });
-const withCookie = (cookie?: string) =>
-  new Request(`${BASE}/api/admin/me`, { headers: cookie ? { cookie: `dx_session=${cookie}` } : {} });
-
-describe("POST /api/auth/session", () => {
-  beforeAll(() => {
-    delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
-  });
-
-  it("refuses a cross-site request", async () => {
-    const r = await sessionPost(json({ idToken: "CUSTOMER_TOKEN" }, "https://evil.example"));
-    expect(r.status).toBe(403);
-  });
-
-  it("refuses a request with no Origin header", async () => {
-    const r = await sessionPost(new Request(`${BASE}/api/auth/session`, { method: "POST", body: "{}" }));
-    expect(r.status).toBe(403);
-  });
-
-  it("requires an ID token", async () => {
-    expect((await sessionPost(json({}))).status).toBe(400);
-  });
-
-  it("creates an HttpOnly cookie for a customer", async () => {
-    const r = await sessionPost(json({ idToken: "CUSTOMER_TOKEN", portal: "customer" }));
-    expect(r.status).toBe(200);
-    const setCookie = r.headers.get("set-cookie") ?? "";
-    expect(setCookie).toContain("dx_session=CUSTOMER");
-    expect(setCookie.toLowerCase()).toContain("httponly");
-    expect(setCookie.toLowerCase()).toContain("samesite=lax");
-    expect(await r.json()).toMatchObject({ ok: true, user: { email: "asha@example.com", isAdmin: false } });
-  });
-
-  it("refuses a non-admin on the admin portal with 403 and sets no cookie", async () => {
-    const r = await sessionPost(json({ idToken: "CUSTOMER_TOKEN", portal: "admin" }));
-    expect(r.status).toBe(403);
-    expect(r.headers.get("set-cookie")).toBeNull();
-  });
-
-  it("creates an admin cookie for the approved account on the admin portal", async () => {
-    const r = await sessionPost(json({ idToken: "ADMIN_TOKEN", portal: "admin" }));
-    expect(r.status).toBe(200);
-    expect(r.headers.get("set-cookie")).toContain("dx_session=ADMIN");
-  });
-
-  it("rejects a forged token with 401", async () => {
-    expect((await sessionPost(json({ idToken: "FORGED", portal: "customer" }))).status).toBe(401);
-  });
-});
+const withAccess = (token?: string, path = "/api/auth/me") =>
+  new Request(`${BASE}${path}`, { headers: token ? { cookie: `dx_sb_access=${token}` } : {} });
 
 describe("DELETE /api/auth/session (logout)", () => {
-  it("clears the cookie with Max-Age=0", async () => {
+  it("clears both Supabase cookies on a same-site request", async () => {
     const r = await sessionDelete(new Request(`${BASE}/api/auth/session`, { method: "DELETE", headers: { origin: BASE } }));
     expect(r.status).toBe(200);
-    expect(r.headers.get("set-cookie")).toMatch(/dx_session=;.*Max-Age=0/i);
+    const cookies = r.headers.get("set-cookie") ?? "";
+    expect(cookies).toMatch(/dx_sb_access=;.*Max-Age=0/i);
+    expect(cookies).toMatch(/dx_sb_refresh=;.*Max-Age=0/i);
   });
+
   it("refuses a cross-site logout", async () => {
     const r = await sessionDelete(new Request(`${BASE}/api/auth/session`, { method: "DELETE", headers: { origin: "https://evil.example" } }));
     expect(r.status).toBe(403);
@@ -105,46 +67,62 @@ describe("DELETE /api/auth/session (logout)", () => {
 });
 
 describe("GET /api/auth/me", () => {
-  it("returns null without a session", async () => {
-    const r = await meGet(new Request(`${BASE}/api/auth/me`));
-    expect(await r.json()).toEqual({ user: null });
+  it("returns null without a cookie", async () => {
+    expect(await (await meGet(withAccess())).json()).toEqual({ user: null });
   });
-  it("returns the user for a valid session", async () => {
-    const r = await meGet(new Request(`${BASE}/api/auth/me`, { headers: { cookie: "dx_session=CUSTOMER" } }));
-    expect((await r.json()).user).toMatchObject({ email: "asha@example.com", isAdmin: false });
+
+  it("returns the verified Google customer", async () => {
+    const body = await (await meGet(withAccess("tok-customer"))).json();
+    expect(body.user).toMatchObject({ uid: "c1", email: "asha@example.com", isAdmin: false });
   });
-  it("returns null for an expired session", async () => {
-    const r = await meGet(new Request(`${BASE}/api/auth/me`, { headers: { cookie: "dx_session=OLD" } }));
-    expect(await r.json()).toEqual({ user: null });
+
+  it("returns null for an unverified email", async () => {
+    expect(await (await meGet(withAccess("tok-unverified"))).json()).toEqual({ user: null });
+  });
+
+  it("returns null for an account that did not sign in with Google", async () => {
+    expect(await (await meGet(withAccess("tok-email-login"))).json()).toEqual({ user: null });
+  });
+
+  it("returns null for a forged or expired token", async () => {
+    expect(await (await meGet(withAccess("forged"))).json()).toEqual({ user: null });
   });
 });
 
 describe("GET /api/admin/me (protected admin API)", () => {
-  it("returns 401 with no session", async () => {
-    const r = await adminMe(withCookie());
+  it("returns 401 without a session", async () => {
+    expect((await adminMe(withAccess(undefined, "/api/admin/me"))).status).toBe(401);
+  });
+
+  it("returns 401 for an expired or forged token", async () => {
+    expect((await adminMe(withAccess("forged", "/api/admin/me"))).status).toBe(401);
+  });
+
+  it("returns 401 for an unverified admin email", async () => {
+    const r = await adminMe(new Request(`${BASE}/api/admin/me`, { headers: { cookie: "dx_sb_access=tok-unverified" } }));
     expect(r.status).toBe(401);
   });
-  it("returns 401 for an expired or forged session", async () => {
-    expect((await adminMe(withCookie("OLD"))).status).toBe(401);
-  });
+
   it("returns 403 for an ordinary signed-in customer", async () => {
-    expect((await adminMe(withCookie("CUSTOMER"))).status).toBe(403);
+    expect((await adminMe(withAccess("tok-customer", "/api/admin/me"))).status).toBe(403);
   });
-  it("returns 200 for the approved admin", async () => {
-    const r = await adminMe(withCookie("ADMIN"));
+
+  it("returns 200 for the approved admin account", async () => {
+    const r = await adminMe(withAccess("tok-admin", "/api/admin/me"));
     expect(r.status).toBe(200);
     expect(await r.json()).toEqual({ email: "katkekartik07@gmail.com" });
   });
 });
 
-describe("POST /api/auth/session: server configuration", () => {
-  it("says the server is not configured, distinct from a client-side problem", async () => {
-    vi.resetModules();
-    vi.doMock("@/lib/firebase-admin", () => ({ getAdminAuth: async () => null, getAdminDb: async () => null }));
-    const { POST } = await import("@/app/api/auth/session/route");
-    const r = await POST(json({ idToken: "CUSTOMER_TOKEN", portal: "customer" }));
-    expect(r.status).toBe(503);
-    expect(await r.json()).toEqual({ error: "server-not-configured" });
-    vi.doUnmock("@/lib/firebase-admin");
+describe("access token freshness", () => {
+  const jwt = (exp: number) => `h.${Buffer.from(JSON.stringify({ exp })).toString("base64url")}.s`;
+  it("treats a token expiring within a minute as needing a refresh", () => {
+    expect(accessTokenExpiresSoon(jwt(Math.floor(Date.now() / 1000) + 30))).toBe(true);
+  });
+  it("leaves a token with plenty of life alone", () => {
+    expect(accessTokenExpiresSoon(jwt(Math.floor(Date.now() / 1000) + 3600))).toBe(false);
+  });
+  it("treats a malformed token as needing a refresh", () => {
+    expect(accessTokenExpiresSoon("not-a-jwt")).toBe(true);
   });
 });
