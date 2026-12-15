@@ -1,21 +1,57 @@
 rules_version = '2';
 
-// Firestore security rules for the DhobiXpert project.
-// Paste into Firebase console -> Firestore -> Rules, or deploy with the Firebase CLI.
+// Firestore security rules for the DhobiXpert project (project: dhobixpert-aab61).
+// Publish in Firebase console -> Firestore Database -> Rules.
 //
-// Customers may only CREATE a booking with the right shape. Nobody on the website
-// can read, change or delete bookings. Reading bookings (tracking, admin) comes in
-// later phases, through a server with admin rights.
+// Customers may only CREATE a booking with exactly the expected fields and valid values.
+// Nobody on the website can read, update or delete bookings. Tracking and admin reads
+// come in a later phase, through a server with admin rights.
 service cloud.firestore {
   match /databases/{database}/documents {
     match /bookings/{reference} {
-      allow create: if request.resource.data.status == 'booked'
-        && reference.matches('^DX-[0-9]{6}-[A-Z2-9]{4}$')
+      allow create: if
+        // Reference format, e.g. DX-261215-K7M2
+        reference.matches('^DX-[0-9]{6}-[A-Z2-9]{4}$')
+        // Only the fields we send; no extra or privileged fields
+        && request.resource.data.keys().hasOnly(
+             ['reference', 'status', 'pickupDate', 'pickupWindow', 'lines',
+              'subtotal', 'deliveryFee', 'total', 'customer', 'createdAt'])
+        && request.resource.data.keys().hasAll(
+             ['reference', 'status', 'pickupDate', 'pickupWindow', 'lines',
+              'subtotal', 'deliveryFee', 'total', 'customer', 'createdAt'])
+        && request.resource.data.reference == reference
+        && request.resource.data.status == 'booked'
+        // Server time, set by Firestore, never a customer-chosen time
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.pickupDate.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.pickupWindow is string
+        && request.resource.data.pickupWindow.size() <= 40
+        // Prices and totals
+        && request.resource.data.lines is list
+        && request.resource.data.lines.size() >= 1
+        && request.resource.data.lines.size() <= 20
+        && request.resource.data.subtotal is number
+        && request.resource.data.subtotal >= 0
+        && request.resource.data.subtotal <= 100000
         && request.resource.data.total is number
         && request.resource.data.total >= 0
-        && request.resource.data.lines.size() > 0
+        && request.resource.data.total <= 100000
+        && request.resource.data.deliveryFee is number
+        && request.resource.data.deliveryFee >= 0
+        && request.resource.data.deliveryFee <= 1000
+        // Customer details
+        && request.resource.data.customer.keys().hasOnly(['name', 'phone', 'address', 'pin', 'note'])
+        && request.resource.data.customer.name is string
+        && request.resource.data.customer.name.size() >= 2
+        && request.resource.data.customer.name.size() <= 80
         && request.resource.data.customer.phone.matches('^[6-9][0-9]{9}$')
-        && request.resource.data.customer.pin == '421501';
+        && request.resource.data.customer.address is string
+        && request.resource.data.customer.address.size() >= 5
+        && request.resource.data.customer.address.size() <= 300
+        && request.resource.data.customer.pin == '421501'
+        && request.resource.data.customer.note is string
+        && request.resource.data.customer.note.size() <= 300;
+      // A booking cannot be overwritten: a second write to the same reference is refused.
       allow read, update, delete: if false;
     }
     match /{document=**} {

@@ -36,7 +36,7 @@ Optional settings go in a `.env.local` file (never commit it). See `.env.example
 | 2     | Booking a pickup: services, pickup day, details, review         | Done   |
 | 3     | Confirmation, order tracking page, log in screens               | Done (log in not connected) |
 | 3b    | "Ask DhobiXpert" AI chat on the front page                      | Done (needs Groq key) |
-| 4     | Database (Firebase Firestore): save bookings, then tracking, prices | In progress: saving done, tracking next |
+| 4     | Database (Firebase Firestore): save bookings, then tracking, prices | In progress: save-first flow built, Firestore console setup and live test pending |
 | 3c    | Payment screen (not started)                                    |        |
 | 5     | Admin dashboard                                                 |        |
 | 6     | Deploy to Vercel and go live: payments, privacy policy, terms   |        |
@@ -58,9 +58,12 @@ Optional settings go in a `.env.local` file (never commit it). See `.env.example
 
 ## Current limits
 
-- Bookings are saved to Firestore only when the Firebase settings are added (see
-  `.env.example`) and `firestore.rules` is published. Without them, the booking still
-  opens WhatsApp and nothing is saved. The team confirms every booking on WhatsApp.
+- Bookings are saved to Firestore before WhatsApp opens. If the save fails, the customer
+  sees an error, nothing is sent, and WhatsApp does not open. This needs the Firebase
+  settings (see `.env.example`) and Firestore set up with `firestore.rules` published.
+  Until then, every booking shows the error.
+- A save that times out may still reach Firestore later, so the team should check the
+  `bookings` collection for a booking the customer says failed.
 - Pickup days skip Sundays (`CLOSED_WEEKDAY` in `lib/schedule.ts`). This still needs
   confirming with the business.
 - Pickup is one time window (`SITE.pickupWindow` in `lib/site.ts`).
