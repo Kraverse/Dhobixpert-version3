@@ -1,0 +1,25 @@
+rules_version = '2';
+
+// Firestore security rules for the DhobiXpert project.
+// Paste into Firebase console -> Firestore -> Rules, or deploy with the Firebase CLI.
+//
+// Customers may only CREATE a booking with the right shape. Nobody on the website
+// can read, change or delete bookings. Reading bookings (tracking, admin) comes in
+// later phases, through a server with admin rights.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /bookings/{reference} {
+      allow create: if request.resource.data.status == 'booked'
+        && reference.matches('^DX-[0-9]{6}-[A-Z2-9]{4}$')
+        && request.resource.data.total is number
+        && request.resource.data.total >= 0
+        && request.resource.data.lines.size() > 0
+        && request.resource.data.customer.phone.matches('^[6-9][0-9]{9}$')
+        && request.resource.data.customer.pin == '421501';
+      allow read, update, delete: if false;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

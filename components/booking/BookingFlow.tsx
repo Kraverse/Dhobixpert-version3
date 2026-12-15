@@ -5,6 +5,8 @@ import "./booking.css";
 import { EMPTY_DETAILS, type Details } from "@/lib/details";
 import { useCart } from "@/lib/cart";
 import { makeReference } from "@/lib/reference";
+import { customerOf, saveBooking } from "@/lib/bookings-db";
+import { SITE } from "@/lib/site";
 import { ConfirmationStep } from "./ConfirmationStep";
 import { DetailsStep } from "./DetailsStep";
 import { ReviewStep } from "./ReviewStep";
@@ -72,8 +74,21 @@ export function BookingFlow() {
             onEdit={setStep}
             onBack={() => setStep(2)}
             onSent={() => {
-              setReference(makeReference());
+              const ref = makeReference();
+              setReference(ref);
               setStep(4);
+              // Saved in the background. WhatsApp still opens either way.
+              void saveBooking({
+                reference: ref,
+                status: "booked",
+                pickupDate,
+                pickupWindow: SITE.pickupWindow,
+                lines: quote.lines.map(({ id, name, unit, rate, qty, total }) => ({ id, name, unit, rate, qty, total })),
+                subtotal: quote.subtotal,
+                deliveryFee: quote.deliveryFee,
+                total: quote.total,
+                customer: customerOf(details),
+              });
             }}
           />
         )}
