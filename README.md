@@ -26,7 +26,20 @@ Optional settings go in a `.env.local` file (never commit it). See `.env.example
 
 - `GROQ_API_KEY`: turns on AI answers in the "Ask DhobiXpert" chat. Without it, the chat
   uses the built-in answers.
-- `NEXT_PUBLIC_FIREBASE_*`: Google sign-in settings (Phase 3, not connected yet).
+- `NEXT_PUBLIC_FIREBASE_*`: Google sign-in settings (Firebase Authentication, Google only).
+- `FIREBASE_SERVICE_ACCOUNT_JSON`: server key for sessions, customer profiles, and tracking.
+
+## Accounts and admin area
+
+- Customers sign in at `/login` with Google. The first login creates a profile in the
+  Firestore `customers` collection. The session is an HttpOnly cookie (`dx_session`)
+  that lasts 5 days and survives a refresh. Log out clears it.
+- Admins sign in at `/admin/login`. Only the verified account on the allowlist in
+  `lib/auth-policy.ts` may enter `/admin`. The check runs on the server for every page
+  and every admin API (`/api/admin/*`). Admin sessions last 12 hours.
+- Client-side code never decides admin access. Session routes refuse cross-site
+  requests (Origin check).
+- Tests: `npm test`. `npm run check` runs typecheck and tests.
 
 ## Plan
 

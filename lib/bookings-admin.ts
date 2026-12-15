@@ -1,6 +1,7 @@
 import "server-only";
 import { BOOKINGS_COLLECTION } from "./bookings-db";
 import { TRACK_STEPS } from "./tracking";
+import { getAdminDb } from "./firebase-admin";
 
 /**
  * Server-side reads of bookings, using a Firebase service account.
@@ -26,13 +27,7 @@ export type LookupResult =
   | { kind: "failed" };
 
 async function db() {
-  const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
-  if (!raw || !process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID) return null;
-  const { cert, getApps, initializeApp } = await import("firebase-admin/app");
-  const { getFirestore } = await import("firebase-admin/firestore");
-  const app =
-    getApps()[0] ?? initializeApp({ credential: cert(JSON.parse(raw)), projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID });
-  return getFirestore(app);
+  return getAdminDb();
 }
 
 /** Looks up one booking by reference and returns only what a customer may see. */

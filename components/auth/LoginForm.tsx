@@ -1,39 +1,90 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Icon } from "@/components/site/Icon";
-import { signInWithGoogle } from "@/lib/auth";
+import { signInWithGoogle, signOutFirebase } from "@/lib/auth";
 import { SITE, whatsappLink } from "@/lib/site";
 import "./auth.css";
 
 type Message = { kind: "error" | "info"; text: string } | null;
+type Me = { uid: string; email: string; name: string | null; isAdmin: boolean } | null;
 
-/** Log in with Google only. */
+/** Customer login with Google only. Restores the session on refresh from the server cookie. */
 export function LoginForm() {
+  const [me, setMe] = useState<Me>(null);
+  const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message>(null);
-  const [name, setName] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : { user: null }))
+      .then((d) => {
+        if (active) setMe(d.user ?? null);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setChecked(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   async function login() {
     setBusy(true);
     setMessage(null);
     const result = await signInWithGoogle();
+    if (!result.ok) {
+      setBusy(false);
+      if (result.reason === "not-connected") {
+        setMessage({ kind: "info", text: "Login is not set up on this site yet. Please book on WhatsApp for now." });
+      } else if (result.reason === "failed") {
+        setMessage({ kind: "error", text: "Google sign-in did not work. Please try again." });
+      }
+      return;
+    }
+    const response = await fetch("/api/auth/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ idToken: result.idToken, portal: "customer" }),
+    });
     setBusy(false);
-    if (result.ok) {
-      setName(result.name);
-    } else if (result.reason === "not-connected") {
+    if (response.ok) {
+      const data = await response.json();
+      setMe(data.user);
+    } else if (response.status === 503) {
       setMessage({ kind: "info", text: "Login is not set up on this site yet. Please book on WhatsApp for now." });
-    } else if (result.reason === "failed") {
-      setMessage({ kind: "error", text: "Google sign-in did not work. Please try again." });
+    } else {
+      await signOutFirebase();
+      setMessage({ kind: "error", text: "We could not log you in. Please try again." });
     }
   }
 
-  if (name !== null) {
+  async function logout() {
+    setBusy(true);
+    await signOutFirebase();
+    await fetch("/api/auth/session", { method: "DELETE" });
+    setMe(null);
+    setBusy(false);
+  }
+
+  if (!checked) {
+    return <p className="small muted">Checking your login…</p>;
+  }
+
+  if (me) {
     return (
-      <div className="auth-info" role="status">
-        <p>
-          <strong>Welcome{name ? `, ${name}` : ""}.</strong> You are logged in.
-        </p>
+      <div className="auth">
+        <div className="auth-info" role="status">
+          <p>
+            <strong>Welcome{me.name ? `, ${me.name}` : ""}.</strong> You are logged in as {me.email}.
+          </p>
+        </div>
+        <button type="button" className="btn btn-line block" onClick={logout} disabled={busy}>
+          {busy ? "Logging out…" : "Log out"}
+        </button>
       </div>
     );
   }
