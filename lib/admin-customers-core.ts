@@ -55,12 +55,21 @@ export function clampPageSize(n: number | undefined): number {
   return Math.min(MAX_PAGE_SIZE, Math.max(1, Math.floor(n)));
 }
 
+/** A query value can repeat (?q=a&q=b) and then arrives as an array. Use the first value; never throw. */
+export function firstParam(value: string | string[] | undefined): string {
+  const first = Array.isArray(value) ? value[0] : value;
+  return typeof first === "string" ? first : "";
+}
+
 /**
- * A cursor is the id of the last document shown. Firestore ids cannot contain "/", so anything
- * else is rejected rather than passed to the database.
+ * A cursor is the id of the last document shown. Firestore ids are valid UTF-8 of at most 1,500
+ * bytes, cannot contain "/", cannot be "." or "..", and cannot match the reserved form __x__.
  */
 export function isValidCursor(value: string | undefined): value is string {
-  return typeof value === "string" && value.length > 0 && value.length <= 128 && !value.includes("/");
+  if (typeof value !== "string" || value.length === 0) return false;
+  if (new TextEncoder().encode(value).length > 1500) return false;
+  if (value.includes("/") || value === "." || value === "..") return false;
+  return !/^__.*__$/.test(value);
 }
 
 /**

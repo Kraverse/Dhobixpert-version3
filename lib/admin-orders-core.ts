@@ -187,11 +187,14 @@ export type PickupGroups = {
  * "4:30 PM-6 PM". Returns null when no start time can be read, so the caller can fall back.
  */
 export function windowStartMinutes(label: string): number | null {
-  const m = /(\d{1,2})(?::(\d{2}))?\s*(AM|PM)/i.exec(label);
-  if (!m) return null;
-  let hour = Number(m[1]) % 12;
-  if (m[3].toUpperCase() === "PM") hour += 12;
-  return hour * 60 + Number(m[2] ?? 0);
+  const start = /(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?/i.exec(label);
+  if (!start) return null;
+  // "9-11 AM" puts the meridiem once, after the end time; it applies to the start time too.
+  const meridiem = start[3] ?? /(AM|PM)(?![a-z])/i.exec(label)?.[1];
+  if (!meridiem) return null;
+  let hour = Number(start[1]) % 12;
+  if (meridiem.toUpperCase() === "PM") hour += 12;
+  return hour * 60 + Number(start[2] ?? 0);
 }
 
 export function groupForPickups(orders: AdminOrder[]): PickupGroups {

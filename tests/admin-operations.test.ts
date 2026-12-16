@@ -258,7 +258,13 @@ describe("customer paging", () => {
     expect(isValidCursor("")).toBe(false);
     expect(isValidCursor(undefined)).toBe(false);
     expect(isValidCursor("a/b")).toBe(false);
-    expect(isValidCursor("x".repeat(129))).toBe(false);
+    expect(isValidCursor("x".repeat(129))).toBe(true); // Firestore allows up to 1,500 bytes
+    expect(isValidCursor("x".repeat(1500))).toBe(true);
+    expect(isValidCursor("x".repeat(1501))).toBe(false);
+    expect(isValidCursor("é".repeat(751))).toBe(false); // 1,502 bytes of UTF-8
+    expect(isValidCursor(".")).toBe(false);
+    expect(isValidCursor("..")).toBe(false);
+    expect(isValidCursor("__reserved__")).toBe(false);
   });
 
   it("returns no next cursor when the rows fit on one page", () => {

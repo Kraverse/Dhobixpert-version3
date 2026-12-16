@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdminPage } from "@/lib/session";
 import { listCustomers } from "@/lib/admin-customers";
-import { isValidCursor, matchesCustomerQuery, type AdminCustomer } from "@/lib/admin-customers-core";
+import { firstParam, isValidCursor, matchesCustomerQuery, type AdminCustomer } from "@/lib/admin-customers-core";
 import { AdminShell } from "@/components/admin/AdminShell";
 
 export const metadata: Metadata = { title: "Customers · Admin", robots: { index: false, follow: false } };
@@ -14,10 +14,12 @@ const dateOnly = (iso: string | null) =>
 export default async function CustomersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; after?: string }>;
+  searchParams: Promise<{ q?: string | string[]; after?: string | string[] }>;
 }) {
   const user = await requireAdminPage();
-  const { q = "", after } = await searchParams;
+  const params = await searchParams;
+  const q = firstParam(params.q);
+  const after = firstParam(params.after);
   const cursor = isValidCursor(after) ? after : undefined;
   const result = await listCustomers({ after: cursor });
 
@@ -81,12 +83,12 @@ function CustomerPage({
             <tbody>
               {shown.map((c) => (
                 <tr key={c.id}>
-                  <td>{c.name || "—"}{c.linked && <><br /><span className="badge muted">Linked from old profile</span></>}</td>
-                  <td>{c.email}</td>
-                  <td>{c.phone ? <a href={`tel:+91${c.phone}`}>{c.phone}</a> : "—"}</td>
-                  <td><span className="admin-small">{c.address || "—"}{c.pin ? `, ${c.pin}` : ""}</span></td>
-                  <td>{dateOnly(c.createdAt)}</td>
-                  <td>{dateOnly(c.lastLoginAt)}</td>
+                  <td data-label="Name">{c.name || "—"}{c.linked && <><br /><span className="badge muted">Linked from old profile</span></>}</td>
+                  <td data-label="Email">{c.email}</td>
+                  <td data-label="Phone">{c.phone ? <a href={`tel:+91${c.phone}`}>{c.phone}</a> : "—"}</td>
+                  <td data-label="Address"><span className="admin-small">{c.address || "—"}{c.pin ? `, ${c.pin}` : ""}</span></td>
+                  <td data-label="Joined">{dateOnly(c.createdAt)}</td>
+                  <td data-label="Last login">{dateOnly(c.lastLoginAt)}</td>
                 </tr>
               ))}
             </tbody>
