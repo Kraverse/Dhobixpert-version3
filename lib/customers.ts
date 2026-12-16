@@ -34,29 +34,26 @@ export function portalMode(value: unknown): "login" | "signup" | "admin" {
 }
 
 /** An older profile with the same verified email, found in Firestore. */
-export type LegacyCandidate = { id: string; hasDetails: boolean; lastLoginMs: number };
+export type LegacyCandidate = { id: string };
 
 export type AccountDecision =
   | { action: "existing" }
   | { action: "link"; from: string }
+  | { action: "ambiguous"; matches: number }
   | { action: "create" }
   | { action: "no-account" };
 
 /**
  * Decides what happens after a verified Google sign-in.
  * - Profile already under this uid: use it.
- * - Older profile with the same verified email: link to it (the old one is never changed).
+ * - Exactly one older profile with the same verified email: link to it (the old one is never changed).
+ * - Two or more: ambiguous. Nothing is chosen automatically; a person must resolve it.
  * - Nothing found: signup creates an account; login refuses, so nobody gets an account by accident.
  */
 export function resolveAccount(mode: AccountMode, ownExists: boolean, candidates: LegacyCandidate[]): AccountDecision {
   if (ownExists) return { action: "existing" };
-  if (candidates.length > 0) {
-    // Prefer the old profile that already has phone and address, then the most recent login.
-    const best = [...candidates].sort((a, b) =>
-      Number(b.hasDetails) - Number(a.hasDetails) || b.lastLoginMs - a.lastLoginMs || a.id.localeCompare(b.id),
-    )[0];
-    return { action: "link", from: best.id };
-  }
+  if (candidates.length === 1) return { action: "link", from: candidates[0].id };
+  if (candidates.length > 1) return { action: "ambiguous", matches: candidates.length };
   return mode === "signup" ? { action: "create" } : { action: "no-account" };
 }
 

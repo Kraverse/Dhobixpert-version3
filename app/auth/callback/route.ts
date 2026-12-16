@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { ACCESS_COOKIE, REFRESH_COOKIE, PKCE_COOKIE, PORTAL_COOKIE, authCookieOptions, supabaseAuthConfig } from "@/lib/supabase-auth";
 import { isAllowlistedAdmin } from "@/lib/auth-policy";
 import { portalMode } from "@/lib/customers";
-import { ensureAccount } from "@/lib/customers-server";
+import { ACCOUNT_MODE_COOKIE, ensureAccount, signInOutcome } from "@/lib/customers-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -44,8 +44,11 @@ export async function GET(request: NextRequest) {
     if (portal === "admin" && !isAllowlistedAdmin(email, true)) return fail("forbidden");
 
     // Customer accounts. Login never creates one: an unknown email is sent back with a message.
-    // Signup creates it. Old profiles with the same verified email are linked, never changed.
+    // Signup creates it. Old profiles with the same verified email are linked only when exactly one
+    // matches. If two or more match, sign-in is refused for review. If Firebase is unavailable, the
+    // session is kept and the account page offers a retry. Nothing is created or overwritten then.
     let welcomeNew = false;
+    let retryLater = false;
     if (portal === "customer") {
       const account = await ensureAccount(
         {
@@ -56,13 +59,15 @@ export async function GET(request: NextRequest) {
         },
         mode === "signup" ? "signup" : "login",
       );
-      if (account.kind === "no-account") {
-        const refused = NextResponse.redirect(new URL("/login?error=no-account", request.url));
+      const outcome = signInOutcome(account);
+      if (outcome.action === "refuse") {
+        const refused = NextResponse.redirect(new URL(`/login?error=${outcome.reason}`, request.url));
         refused.cookies.set(PKCE_COOKIE, "", authCookieOptions(0));
         refused.cookies.set(PORTAL_COOKIE, "", authCookieOptions(0));
         return refused;
       }
-      welcomeNew = account.kind === "created";
+      welcomeNew = outcome.welcomeNew;
+      retryLater = outcome.retryLater;
     }
 
     const destination = new URL(
@@ -74,6 +79,9 @@ export async function GET(request: NextRequest) {
     response.cookies.set(REFRESH_COOKIE, tokens.refresh_token, authCookieOptions(60 * 60 * 24 * 30));
     response.cookies.set(PKCE_COOKIE, "", authCookieOptions(0));
     response.cookies.set(PORTAL_COOKIE, "", authCookieOptions(0));
+    // Remember the mode only while a retry is still owed; clear it otherwise.
+    if (retryLater) response.cookies.set(ACCOUNT_MODE_COOKIE, mode === "signup" ? "signup" : "login", authCookieOptions(60 * 60));
+    else response.cookies.set(ACCOUNT_MODE_COOKIE, "", authCookieOptions(0));
     return response;
   } catch {
     return fail("oauth");

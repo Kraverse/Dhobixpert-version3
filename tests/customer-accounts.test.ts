@@ -9,7 +9,7 @@ import {
   type LegacyCandidate,
 } from "@/lib/customers";
 
-const old = (id: string, hasDetails: boolean, lastLoginMs = 0): LegacyCandidate => ({ id, hasDetails, lastLoginMs });
+const old = (id: string): LegacyCandidate => ({ id });
 
 describe("portal mode", () => {
   it("maps the cookie value, defaulting to login", () => {
@@ -23,23 +23,22 @@ describe("portal mode", () => {
 
 describe("resolveAccount: linking old profiles", () => {
   it("uses the profile already under this uid, without touching anything else", () => {
-    expect(resolveAccount("login", true, [old("firebase-1", true)])).toEqual({ action: "existing" });
+    expect(resolveAccount("login", true, [old("firebase-1")])).toEqual({ action: "existing" });
     expect(resolveAccount("signup", true, [])).toEqual({ action: "existing" });
   });
 
-  it("links to an old profile with the same verified email, never creating a second one", () => {
-    expect(resolveAccount("login", false, [old("firebase-1", true)])).toEqual({ action: "link", from: "firebase-1" });
-    expect(resolveAccount("signup", false, [old("firebase-1", false)])).toEqual({ action: "link", from: "firebase-1" });
+  it("links when exactly one old profile has the same verified email", () => {
+    expect(resolveAccount("login", false, [old("firebase-1")])).toEqual({ action: "link", from: "firebase-1" });
+    expect(resolveAccount("signup", false, [old("firebase-1")])).toEqual({ action: "link", from: "firebase-1" });
   });
 
-  it("prefers an old profile that already has phone and address", () => {
-    const r = resolveAccount("login", false, [old("a", false, 900), old("b", true, 100)]);
-    expect(r).toEqual({ action: "link", from: "b" });
+  it("never chooses between two or more old profiles: the result is ambiguous", () => {
+    expect(resolveAccount("login", false, [old("a"), old("b")])).toEqual({ action: "ambiguous", matches: 2 });
+    expect(resolveAccount("signup", false, [old("a"), old("b"), old("c")])).toEqual({ action: "ambiguous", matches: 3 });
   });
 
-  it("picks the most recent old profile when details are equal, then by id", () => {
-    expect(resolveAccount("login", false, [old("a", true, 100), old("b", true, 500)])).toEqual({ action: "link", from: "b" });
-    expect(resolveAccount("login", false, [old("b", true, 100), old("a", true, 100)])).toEqual({ action: "link", from: "a" });
+  it("an existing profile under this uid wins even when old profiles also match", () => {
+    expect(resolveAccount("login", true, [old("a"), old("b")])).toEqual({ action: "existing" });
   });
 });
 

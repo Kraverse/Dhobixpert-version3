@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { AccountSetupRetry } from "@/components/account/AccountSetupRetry";
 import { ProfileForm } from "@/components/account/ProfileForm";
 import { ContactBar } from "@/components/site/ContactBar";
 import { Footer } from "@/components/site/Footer";
@@ -17,9 +18,10 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   if (!user) redirect("/login");
   const { welcome } = await searchParams;
   const loaded = await loadProfile(user.uid);
-  const name = loaded?.name || user.name;
+  const ready = loaded.kind === "ok" ? loaded : null;
+  const name = ready?.name || user.name;
   const first = firstName(name);
-  const complete = loaded ? isProfileComplete(loaded.profile) : false;
+  const complete = ready ? isProfileComplete(ready.profile) : false;
 
   return (
     <div className="app">
@@ -39,14 +41,12 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           </div>
           <h1>My account</h1>
           <p className="lead">Logged in as {user.email}.</p>
-          {loaded === null ? (
-            <div className="auth-info" role="status">
-              <p>Your profile cannot be shown right now. You can still book a pickup.</p>
-            </div>
-          ) : (
+          {ready ? (
             <ProfileForm
-              initial={{ name: loaded.profile.name || name || "", phone: loaded.profile.phone, address: loaded.profile.address, pin: loaded.profile.pin }}
+              initial={{ name: ready.profile.name || name || "", phone: ready.profile.phone, address: ready.profile.address, pin: ready.profile.pin }}
             />
+          ) : (
+            <AccountSetupRetry variant={loaded.kind === "unavailable" ? "unavailable" : "missing"} />
           )}
         </div>
       </main>

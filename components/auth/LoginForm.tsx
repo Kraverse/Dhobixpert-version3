@@ -10,6 +10,7 @@ type Me = { uid: string; email: string; name: string | null; isAdmin: boolean } 
 
 const ERRORS: Record<string, string> = {
   "no-account": "No account is linked to this Google email yet. Create an account first.",
+  "account-review": "We found more than one saved profile for this Google email, so we cannot link it automatically. Please contact us so we can resolve it.",
   oauth: "Google sign-in did not finish. Please try again.",
 };
 

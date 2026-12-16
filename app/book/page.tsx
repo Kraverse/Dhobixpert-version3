@@ -13,7 +13,9 @@ export const dynamic = "force-dynamic";
 /** Logged-in customers get their saved details filled in. Guests see an empty form, as before. */
 export default async function BookPage() {
   const user = await currentPageUser();
-  const saved = user ? await loadProfile(user.uid) : null;
+  const loaded = user ? await loadProfile(user.uid) : null;
+  // Only a loaded profile prefills the form. During an outage the form is simply empty, as for guests.
+  const saved = loaded?.kind === "ok" ? loaded : null;
   const initialDetails: Details | undefined = saved
     ? {
         name: saved.profile.name || saved.name || "",
