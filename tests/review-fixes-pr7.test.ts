@@ -34,8 +34,8 @@ describe("customer table labels on narrow screens", () => {
   it("gives every customer cell a label that matches its column header", () => {
     const page = read("../app/admin/(protected)/customers/page.tsx");
     const headers = ["Name", "Email", "Phone", "Address", "Joined", "Last login"];
-    for (const h of headers) expect(page).toContain(\`<th>\${h}</th>\`);
-    for (const h of headers) expect(page).toContain(\`<td data-label="\${h}">\`);
+    for (const h of headers) expect(page).toContain(`<th>${h}</th>`);
+    for (const h of headers) expect(page).toContain(`<td data-label="${h}">`);
     expect((page.match(/<td data-label=/g) ?? []).length).toBe(headers.length);
   });
 
