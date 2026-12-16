@@ -38,11 +38,7 @@ export type AccountDb = {
       create(data: Record<string, unknown>): Promise<unknown>;
       update(data: Record<string, unknown>): Promise<unknown>;
     };
-    where(field: string, op: "==", value: string): {
-      limit(n: number): {
-        get(): Promise<{ docs: { id: string; data(): Record<string, unknown> }[] }>;
-      };
-    };
+    get(): Promise<{ docs: { id: string; data(): Record<string, unknown> }[] }>;
   };
 };
 
@@ -81,10 +77,16 @@ export async function ensureAccountIn(
       };
     }
 
+    // Firestore's == is case- and whitespace-sensitive, and legacy profiles may store the email
+    // as typed at the time. So compare normalized emails here, on both sides, instead.
     const email = cleanEmail(user.email);
-    const found = await col.where("email", "==", email).limit(10).get();
-    const legacy = found.docs
+    const all = await col.get();
+    const legacy = all.docs
       .filter((d) => d.id !== user.uid)
+      .filter((d) => {
+        const stored = d.data().email;
+        return typeof stored === "string" && cleanEmail(stored) === email;
+      })
       .map((d) => ({ id: d.id, profile: profileDetailsOf(d.data()) }));
 
     const decision = resolveAccount(mode, false, legacy.map((l) => ({ id: l.id })));
