@@ -8,7 +8,6 @@ import { ContactBar } from "@/components/site/ContactBar";
 import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
 import { MobileBar } from "@/components/site/MobileBar";
-import { PrototypeNote } from "@/components/site/PrototypeNote";
 
 export default function HomePage() {
   return (
@@ -23,7 +22,6 @@ export default function HomePage() {
         <Faq />
       </main>
       <Footer />
-      <PrototypeNote />
       <MobileBar />
       <Assistant />
     </div>
