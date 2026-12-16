@@ -12,7 +12,6 @@ export function ContactBar() {
   return (
     <div className="contact-bar">
       <div className="wrap contact-row">
-        <p className="contact-note">Prototype: bookings and payments are simulated.</p>
         <a className="call-pill" href={SITE.phoneHref} aria-label={`Call us on ${SITE.phoneDisplay}`}>
           <Icon name="phone" />
           <span className="call-label">Call us</span>
