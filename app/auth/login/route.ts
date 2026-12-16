@@ -4,7 +4,9 @@ import { randomBytes, createHash } from "node:crypto";
 
 export const runtime = "nodejs";
 export async function GET(request: NextRequest) {
-  const portal = request.nextUrl.searchParams.get("portal") === "admin" ? "admin" : "customer";
+  // "admin" | "signup" | "customer" (login). Anything else is a normal customer login.
+  const requested = request.nextUrl.searchParams.get("portal");
+  const portal = requested === "admin" ? "admin" : requested === "signup" ? "signup" : "customer";
   const verifier = randomBytes(32).toString("base64url");
   const challenge = createHash("sha256").update(verifier).digest("base64url");
   const { url, key } = supabaseAuthConfig();

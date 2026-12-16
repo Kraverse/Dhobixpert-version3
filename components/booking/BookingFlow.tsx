@@ -17,10 +17,11 @@ import { ServicesStep } from "./ServicesStep";
 const STEPS = ["Services", "Pickup day", "Your details", "Review"] as const;
 
 /** The multi-step booking screen. Steps are added one iteration at a time. */
-export function BookingFlow() {
+export function BookingFlow({ initialDetails }: { initialDetails?: Details } = {}) {
+  const starting = initialDetails ?? EMPTY_DETAILS;
   const [step, setStep] = useState(0);
   const [pickupDate, setPickupDate] = useState<string | null>(null);
-  const [details, setDetails] = useState<Details>(EMPTY_DETAILS);
+  const [details, setDetails] = useState<Details>(starting);
   const { cart, setQty, quote } = useCart();
   const [reference, setReference] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -66,7 +67,7 @@ export function BookingFlow() {
   function startNewBooking() {
     Object.keys(cart).forEach((id) => setQty(id, 0));
     setPickupDate(null);
-    setDetails(EMPTY_DETAILS);
+    setDetails(starting);
     setReference(null);
     setSendError(null);
     setStep(0);
