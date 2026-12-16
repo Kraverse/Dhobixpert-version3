@@ -55,22 +55,11 @@ function fakeDb(seed: Record<string, Doc> = {}, opts: { failReads?: boolean; fai
             },
           };
         },
-        where(field: string, _op: "==", value: string) {
-          return {
-            limit(n: number) {
-              return {
-                async get() {
-                  await yieldOnce();
-                  if (opts.failReads) readFail();
-                  const docs = [...store.entries()]
-                    .filter(([, d]) => d[field] === value)
-                    .slice(0, n)
-                    .map(([id, d]) => ({ id, data: () => structuredClone(d) }));
-                  return { docs };
-                },
-              };
-            },
-          };
+        async get() {
+          await yieldOnce();
+          if (opts.failReads) readFail();
+          const docs = [...store.entries()].map(([id, d]) => ({ id, data: () => structuredClone(d) }));
+          return { docs };
         },
       };
     },
@@ -111,6 +100,42 @@ describe("ensureAccountIn: existing profile", () => {
 });
 
 describe("ensureAccountIn: legacy profile linking", () => {
+  it("links a legacy profile whose stored email has different casing", async () => {
+    const old = legacy({ email: "Asha@Example.COM" });
+    const { db, store } = fakeDb({ "firebase-old": old });
+    const r = await ensureAccountIn(db, asha, "login", new Date("2026-12-16T00:00:00Z"));
+    expect(r.kind).toBe("linked");
+    expect(store.get("supa-asha")!.linkedFromProfileId).toBe("firebase-old");
+  });
+
+  it("links a legacy profile whose stored email has stray surrounding whitespace", async () => {
+    const old = legacy({ email: "  asha@example.com " });
+    const { db, store } = fakeDb({ "firebase-old": old });
+    const r = await ensureAccountIn(db, asha, "login", new Date("2026-12-16T00:00:00Z"));
+    expect(r.kind).toBe("linked");
+    expect(store.get("supa-asha")!.linkedFromProfileId).toBe("firebase-old");
+  });
+
+  it("treats two legacy profiles that differ only by email casing as ambiguous and writes nothing", async () => {
+    const { db, store, writes } = fakeDb({
+      "firebase-a": legacy({ email: "asha@example.com" }),
+      "firebase-b": legacy({ email: "ASHA@example.com", address: "Other flat 22" }),
+    });
+    const before = structuredClone(store);
+    const r = await ensureAccountIn(db, asha, "login", new Date("2026-12-16T00:00:00Z"));
+    expect(r).toEqual({ kind: "ambiguous", matches: 2 });
+    expect(writes).toEqual([]);
+    expect(store).toEqual(before);
+  });
+
+  it("still does not match a legacy profile whose email differs in more than case", async () => {
+    const { db, writes } = fakeDb({ "firebase-x": legacy({ email: "asha.rao@example.com" }) });
+    const r = await ensureAccountIn(db, asha, "login", new Date("2026-12-16T00:00:00Z"));
+    expect(r.kind).toBe("no-account");
+    expect(writes).toEqual([]);
+  });
+
+
   it("links automatically when exactly one legacy profile matches, and leaves it byte-for-byte unchanged", async () => {
     const old = legacy();
     const { db, store, writes } = fakeDb({ "firebase-old": old });
