@@ -43,7 +43,7 @@ export function DetailsStep({
               type="tel"
               inputMode="numeric"
               autoComplete="tel-national"
-              placeholder="9172735664"
+              placeholder="9876543210"
               maxLength={14}
               value={value.phone}
               onChange={set("phone")}

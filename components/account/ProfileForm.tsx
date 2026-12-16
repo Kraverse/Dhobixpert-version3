@@ -61,7 +61,7 @@ export function ProfileForm({ initial }: { initial: Values }) {
             type="tel"
             inputMode="numeric"
             autoComplete="tel-national"
-            placeholder="9172735664"
+            placeholder="9876543210"
             maxLength={14}
             value={values.phone}
             onChange={set("phone")}

@@ -15,7 +15,7 @@ export type DetailErrors = Partial<Record<keyof Details, string>>;
 /**
  * Returns the 10-digit Indian mobile number, or the raw digits if it is not valid.
  * Only a full 12-digit "91XXXXXXXXXX" form has its country code removed, so a
- * number that starts with 91 (like 9172735664) is kept whole.
+ * number that starts with 91 (like 9123456789) is kept whole.
  */
 export function normaliseMobile(input: string): string {
   let digits = input.replace(/\D/g, "");
