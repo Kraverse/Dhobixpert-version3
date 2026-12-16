@@ -38,8 +38,8 @@ export async function lookupBooking(reference: string): Promise<LookupResult> {
     const snap = await store.collection(BOOKINGS_COLLECTION).doc(reference).get();
     if (!snap.exists) return { kind: "not-found" };
     const data = snap.data() ?? {};
-    // "booked" is the only stage set so far; staff will set later stages in Phase 5.
-    const stage = (TRACK_STEPS.find((s) => s.id === data.stage)?.id ?? "booked") as PublicBooking["stage"];
+    // The canonical field is `status`, the one admin status updates write. Unknown values show as "booked".
+    const stage = (TRACK_STEPS.find((s) => s.id === data.status)?.id ?? "booked") as PublicBooking["stage"];
     const created = data.createdAt?.toDate?.() as Date | undefined;
     return {
       kind: "found",

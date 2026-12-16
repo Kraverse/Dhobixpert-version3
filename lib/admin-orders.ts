@@ -1,7 +1,7 @@
 import "server-only";
 import { BOOKINGS_COLLECTION } from "./bookings-db";
 import { getAdminDb } from "./firebase-admin";
-import { toAdminOrder, type AdminOrder } from "./admin-orders-core";
+import { decideStatusChange, toAdminOrder, type AdminOrder } from "./admin-orders-core";
 
 /**
  * Reads bookings for the admin dashboard with the Firebase Admin SDK (server only).
@@ -26,6 +26,78 @@ export async function listRecentOrders(limit = 100): Promise<OrdersResult> {
     return { kind: "ok", orders };
   } catch (err) {
     console.error("Admin order list failed", err);
+    return { kind: "failed" };
+  }
+}
+
+export type StatusUpdateResult =
+  | { kind: "ok"; status: string }
+  | { kind: "not-found" }
+  | { kind: "conflict"; current: string }
+  | { kind: "invalid" }
+  | { kind: "not-connected" }
+  | { kind: "failed" };
+
+/**
+ * Moves one booking one stage forward. Runs in a transaction, so the stored stage is checked
+ * and changed together. Callers must check the admin session and origin first.
+ * Only `status` and `statusUpdatedAt` are written; customer details are never changed.
+ */
+export async function advanceOrderStatus(reference: string, from: string, to: string): Promise<StatusUpdateResult> {
+  let db: Awaited<ReturnType<typeof getAdminDb>>;
+  try {
+    db = await getAdminDb();
+  } catch {
+    return { kind: "not-connected" };
+  }
+  if (!db) return { kind: "not-connected" };
+
+  try {
+    const ref = db.collection(BOOKINGS_COLLECTION).doc(reference);
+    return await db.runTransaction(async (tx): Promise<StatusUpdateResult> => {
+      const snap = await tx.get(ref);
+      if (!snap.exists) return { kind: "not-found" };
+      const decision = decideStatusChange(snap.data()?.status, from, to);
+      if (decision.kind === "invalid") return { kind: "invalid" };
+      if (decision.kind === "conflict") return { kind: "conflict", current: decision.current };
+      tx.update(ref, { status: to, statusUpdatedAt: new Date() });
+      return { kind: "ok", status: to };
+    });
+  } catch (err) {
+    console.error("Admin status update failed", err);
+    return { kind: "failed" };
+  }
+}
+
+export type OrdersSinceResult =
+  | { kind: "ok"; orders: AdminOrder[]; truncated: boolean }
+  | { kind: "not-connected" }
+  | { kind: "failed" };
+
+/**
+ * Bookings created at or after `since`, newest first, read with a range query so the window
+ * is complete (not just the latest N). Reads at most `limit` rows and says so when more exist.
+ * Bookings with no creation time cannot be placed in a window and are not included.
+ */
+export async function listOrdersSince(since: Date, limit: number): Promise<OrdersSinceResult> {
+  try {
+    const db = await getAdminDb();
+    if (!db) return { kind: "not-connected" };
+    const snap = await db
+      .collection(BOOKINGS_COLLECTION)
+      .where("createdAt", ">=", since)
+      .orderBy("createdAt", "desc")
+      .limit(limit + 1)
+      .get();
+    const truncated = snap.docs.length > limit;
+    const orders = snap.docs.slice(0, limit).map((doc) => {
+      const data = doc.data();
+      const created = data.createdAt?.toDate?.() as Date | undefined;
+      return toAdminOrder(doc.id, data, created ?? null);
+    });
+    return { kind: "ok", orders, truncated };
+  } catch (err) {
+    console.error("Admin analytics read failed", err);
     return { kind: "failed" };
   }
 }
