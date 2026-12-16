@@ -1,15 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ACCESS_COOKIE, REFRESH_COOKIE, PKCE_COOKIE, PORTAL_COOKIE, authCookieOptions, supabaseAuthConfig } from "@/lib/supabase-auth";
 import { isAllowlistedAdmin } from "@/lib/auth-policy";
-import { upsertCustomerProfile } from "@/lib/customers";
-import { customerStore } from "@/lib/customers-server";
+import { portalMode } from "@/lib/customers";
+import { ensureAccount } from "@/lib/customers-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   // The portal comes from the cookie set when login started, not from the callback URL.
-  const portal = request.cookies.get(PORTAL_COOKIE)?.value === "admin" ? "admin" : "customer";
+  const mode = portalMode(request.cookies.get(PORTAL_COOKIE)?.value); // "login" | "signup" | "admin"
+  const portal = mode === "admin" ? "admin" : "customer";
   const code = request.nextUrl.searchParams.get("code");
   const verifier = request.cookies.get(PKCE_COOKIE)?.value;
   const fail = (reason: string) => {
@@ -42,19 +43,32 @@ export async function GET(request: NextRequest) {
     if (!email || !verified || !providers.includes("google")) return fail("oauth");
     if (portal === "admin" && !isAllowlistedAdmin(email, true)) return fail("forbidden");
 
-    // Customer profile in Firestore. Best effort: a Firebase problem must not block login.
-    try {
-      await upsertCustomerProfile(customerStore, {
-        uid: String(user.id),
-        email,
-        name: typeof user.user_metadata?.full_name === "string" ? user.user_metadata.full_name : null,
-        picture: typeof user.user_metadata?.avatar_url === "string" ? user.user_metadata.avatar_url : null,
-      });
-    } catch {
-      console.error("Customer profile could not be saved. Check the Firebase service account.");
+    // Customer accounts. Login never creates one: an unknown email is sent back with a message.
+    // Signup creates it. Old profiles with the same verified email are linked, never changed.
+    let welcomeNew = false;
+    if (portal === "customer") {
+      const account = await ensureAccount(
+        {
+          uid: String(user.id),
+          email,
+          name: typeof user.user_metadata?.full_name === "string" ? user.user_metadata.full_name : null,
+          picture: typeof user.user_metadata?.avatar_url === "string" ? user.user_metadata.avatar_url : null,
+        },
+        mode === "signup" ? "signup" : "login",
+      );
+      if (account.kind === "no-account") {
+        const refused = NextResponse.redirect(new URL("/login?error=no-account", request.url));
+        refused.cookies.set(PKCE_COOKIE, "", authCookieOptions(0));
+        refused.cookies.set(PORTAL_COOKIE, "", authCookieOptions(0));
+        return refused;
+      }
+      welcomeNew = account.kind === "created";
     }
 
-    const destination = new URL(portal === "admin" ? "/admin" : "/login", request.url);
+    const destination = new URL(
+      portal === "admin" ? "/admin" : welcomeNew ? "/account?welcome=new" : "/account",
+      request.url,
+    );
     const response = NextResponse.redirect(destination);
     response.cookies.set(ACCESS_COOKIE, tokens.access_token, authCookieOptions(Math.min(Number(tokens.expires_in) || 3600, 3600)));
     response.cookies.set(REFRESH_COOKIE, tokens.refresh_token, authCookieOptions(60 * 60 * 24 * 30));

@@ -2,10 +2,16 @@
 
 import { useEffect, useState } from "react";
 import { SITE, whatsappLink } from "@/lib/site";
+import { firstName } from "@/lib/customers";
 import "./auth.css";
 
 type Message = { kind: "error" | "info"; text: string } | null;
 type Me = { uid: string; email: string; name: string | null; isAdmin: boolean } | null;
+
+const ERRORS: Record<string, string> = {
+  "no-account": "No account is linked to this Google email yet. Create an account first.",
+  oauth: "Google sign-in did not finish. Please try again.",
+};
 
 export function LoginForm() {
   const [me, setMe] = useState<Me>(null);
@@ -20,12 +26,15 @@ export function LoginForm() {
       .then((d) => { if (active) setMe(d.user ?? null); })
       .catch(() => {})
       .finally(() => { if (active) setChecked(true); });
+    const error = new URLSearchParams(window.location.search).get("error");
+    if (error && ERRORS[error]) setMessage({ kind: "error", text: ERRORS[error] });
     return () => { active = false; };
   }, []);
 
-  function login() {
+  /** "login" never creates an account; "signup" creates one for a new Google email. */
+  function start(portal: "customer" | "signup") {
     setBusy(true);
-    window.location.assign("/auth/login?portal=customer");
+    window.location.assign(`/auth/login?portal=${portal}`);
   }
 
   async function logout() {
@@ -36,19 +45,35 @@ export function LoginForm() {
   }
 
   if (!checked) return <p className="small muted">Checking your login…</p>;
-  if (me) return (
-    <div className="auth">
-      <div className="auth-info" role="status"><p><strong>Welcome{me.name ? `, ${me.name}` : ""}.</strong> You are logged in as {me.email}.</p></div>
-      <button type="button" className="btn btn-line block" onClick={logout} disabled={busy}>{busy ? "Logging out…" : "Log out"}</button>
-    </div>
-  );
+  if (me) {
+    const first = firstName(me.name);
+    return (
+      <div className="auth">
+        <div className="auth-info" role="status">
+          <p><strong>Welcome back{first ? `, ${first}` : ""}.</strong> You are logged in as {me.email}.</p>
+        </div>
+        <a className="btn btn-orange block" href="/account">Go to my account</a>
+        <button type="button" className="btn btn-line block" onClick={logout} disabled={busy}>{busy ? "Logging out…" : "Log out"}</button>
+      </div>
+    );
+  }
 
   return (
     <div className="auth">
-      <button type="button" className="btn btn-line block google-btn" onClick={login} disabled={busy}>{busy ? "Opening Google…" : "Continue with Google"}</button>
-      {message && <div className={message.kind === "error" ? "field-error" : "auth-info"} role={message.kind === "error" ? "alert" : "status"}><p>{message.text}</p></div>}
+      {message && <div className="field-error" role="alert"><p>{message.text}</p></div>}
+
+      <h2 className="auth-heading">Already have an account?</h2>
+      <button type="button" className="btn btn-line block google-btn" onClick={() => start("customer")} disabled={busy}>
+        {busy ? "Opening Google…" : "Log in with Google"}
+      </button>
+
+      <h2 className="auth-heading">New to DhobiXpert?</h2>
+      <button type="button" className="btn btn-orange block google-btn" onClick={() => start("signup")} disabled={busy}>
+        {busy ? "Opening Google…" : "Create account with Google"}
+      </button>
+
       <p className="small muted">Having trouble? Book on WhatsApp or call {SITE.phoneDisplay}.</p>
-      <a className="btn btn-orange block" href={whatsappLink("Hi DhobiXpert, I'd like to book a pickup.")} target="_blank" rel="noreferrer">Book on WhatsApp</a>
+      <a className="btn btn-line block" href={whatsappLink("Hi DhobiXpert, I'd like to book a pickup.")} target="_blank" rel="noreferrer">Book on WhatsApp</a>
     </div>
   );
 }
