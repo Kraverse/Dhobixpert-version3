@@ -3,6 +3,8 @@ import { requireAdminPage } from "@/lib/session";
 import { listRecentOrders } from "@/lib/admin-orders";
 import { formatRupees } from "@/lib/pricing";
 import { AdminShell } from "@/components/admin/AdminShell";
+import { StatusControl } from "@/components/admin/StatusControl";
+import { nextStatus } from "@/lib/admin-orders-core";
 
 export const metadata: Metadata = { title: "Orders · Admin", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -17,7 +19,7 @@ export default async function OrdersPage() {
   return (
     <AdminShell email={user.email} current="orders">
       <h1>Orders</h1>
-      <p className="admin-small">Latest 100 bookings, newest first. Read-only for now.</p>
+      <p className="admin-small">Latest 100 bookings, newest first. Move an order to its next stage with the button in the last column.</p>
       {result.kind !== "ok" ? (
         <div className="admin-notice" role="status" style={{ marginTop: 16 }}>
           {result.kind === "not-connected"
@@ -38,6 +40,7 @@ export default async function OrdersPage() {
                 <th>Items</th>
                 <th>Status</th>
                 <th className="num">Total</th>
+                <th>Update</th>
               </tr>
             </thead>
             <tbody>
@@ -59,6 +62,13 @@ export default async function OrdersPage() {
                   </td>
                   <td><span className={o.status === "unknown" ? "badge muted" : "badge orange"}>{o.statusLabel}</span></td>
                   <td className="num">{formatRupees(o.total)}</td>
+                  <td>
+                    {nextStatus(o.status) ? (
+                      <StatusControl reference={o.reference} from={o.status} to={nextStatus(o.status)!} />
+                    ) : (
+                      <span className="admin-small">—</span>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

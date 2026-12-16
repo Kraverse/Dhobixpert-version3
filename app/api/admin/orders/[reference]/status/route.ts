@@ -1,0 +1,46 @@
+import { NextResponse } from "next/server";
+import { isSameOrigin } from "@/lib/auth-policy";
+import { requireAdminApi } from "@/lib/session";
+import { advanceOrderStatus } from "@/lib/admin-orders";
+import { isValidReference, normaliseReference } from "@/lib/reference";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const noStore = { "Cache-Control": "no-store" };
+
+/**
+ * POST: move one booking one stage forward. Body: { "from": "<stage>", "to": "<next stage>" }.
+ * Admin session and same-origin required. The stage check happens in the database transaction.
+ */
+export async function POST(request: Request, { params }: { params: Promise<{ reference: string }> }) {
+  if (!isSameOrigin(request)) return NextResponse.json({ error: "forbidden" }, { status: 403, headers: noStore });
+  const guard = await requireAdminApi(request);
+  if (!guard.ok) return guard.response;
+
+  const { reference } = await params;
+  if (!isValidReference(reference)) {
+    return NextResponse.json({ kind: "invalid" }, { status: 400, headers: noStore });
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ kind: "invalid" }, { status: 400, headers: noStore });
+  }
+  const input = (body ?? {}) as { from?: unknown; to?: unknown };
+  if (typeof input.from !== "string" || typeof input.to !== "string") {
+    return NextResponse.json({ kind: "invalid" }, { status: 400, headers: noStore });
+  }
+
+  const result = await advanceOrderStatus(normaliseReference(reference), input.from, input.to);
+  const status =
+    result.kind === "ok" ? 200
+    : result.kind === "invalid" ? 422
+    : result.kind === "not-found" ? 404
+    : result.kind === "conflict" ? 409
+    : result.kind === "not-connected" ? 503
+    : 500;
+  return NextResponse.json(result, { status, headers: noStore });
+}

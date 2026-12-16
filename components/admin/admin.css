@@ -30,3 +30,18 @@
   .admin-table tr { border-bottom: 1px solid var(--line); padding: 8px 0; }
   .admin-table td { border: 0; padding: 4px 12px; }
 }
+
+/* Phase 4: status buttons, filters, simple bar charts */
+.admin-btn { font: inherit; font-size: 13px; font-weight: 600; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--navy); background: var(--navy); color: var(--white); cursor: pointer; white-space: nowrap; }
+.admin-btn:disabled { opacity: .6; cursor: default; }
+.status-control { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.admin-filters { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+.admin-filters a { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--navy); text-decoration: none; font-size: 13px; font-weight: 600; }
+.admin-filters a[aria-current="page"] { background: var(--navy); color: var(--white); border-color: var(--navy); }
+.admin-bars { display: grid; gap: 6px; margin-top: 12px; }
+.admin-bar-row { display: grid; grid-template-columns: 96px 1fr 110px; gap: 10px; align-items: center; font-size: 13px; }
+.admin-bar-track { background: var(--soft); border-radius: 6px; height: 14px; overflow: hidden; }
+.admin-bar-fill { background: var(--orange); height: 100%; border-radius: 6px; }
+.admin-section { margin-top: 28px; }
+.admin-section h2 { font-size: 1.05rem; margin: 0 0 8px; }
+@media (max-width: 640px) { .admin-bar-row { grid-template-columns: 76px 1fr 84px; } }
