@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { firstName } from "@/lib/customers";
 import { useSession } from "@/lib/use-session";
 import { Icon } from "./Icon";
 
 const NAV = [
+  ["/", "Home"],
   ["/#services", "Services and prices"],
   ["/#how", "How it works"],
   ["/#faq", "FAQs"],
@@ -20,6 +21,7 @@ export function Header() {
   const [accountOpen, setAccountOpen] = useState(false);
   const accountRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
+  const pathname = usePathname();
   const { user, checked, logout } = useSession();
   const close = () => setOpen(false);
 
@@ -58,7 +60,7 @@ export function Header() {
         </Link>
         <nav className={`nav ${open ? "open" : ""}`} aria-label="Main" id="main-nav">
           {NAV.map(([href, label]) => (
-            <Link key={href} href={href} onClick={close}>
+            <Link key={href} href={href} onClick={close} aria-current={href === "/" && pathname === "/" ? "page" : undefined}>
               {label}
             </Link>
           ))}

@@ -351,6 +351,14 @@ footer[id] {
   text-decoration-thickness: 3px;
 }
 
+.nav a[aria-current="page"] {
+  color: var(--navy);
+  text-decoration: underline;
+  text-underline-offset: 6px;
+  text-decoration-color: var(--orange);
+  text-decoration-thickness: 3px;
+}
+
 .header-actions {
   display: flex;
   align-items: center;
