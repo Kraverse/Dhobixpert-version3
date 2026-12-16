@@ -6,7 +6,7 @@ export const SITE = {
   whatsapp: "https://wa.me/919323025779",
   instagram: "https://www.instagram.com/dhobixpert",
   facebook: "https://www.facebook.com/share/19bMHruDQL/",
-  email: "hello@dhobixpert.com",
+  email: "dhobixpert@gmail.com",
   areaName: "Ambernath (East)",
   state: "Maharashtra",
   pinCodes: ["421501"],
