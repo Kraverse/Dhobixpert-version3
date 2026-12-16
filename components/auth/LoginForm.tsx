@@ -3,10 +3,10 @@
 import { useEffect, useState } from "react";
 import { SITE, whatsappLink } from "@/lib/site";
 import { firstName } from "@/lib/customers";
+import { useSession } from "@/lib/use-session";
 import "./auth.css";
 
 type Message = { kind: "error" | "info"; text: string } | null;
-type Me = { uid: string; email: string; name: string | null; isAdmin: boolean } | null;
 
 const ERRORS: Record<string, string> = {
   "no-account": "No account is linked to this Google email yet. Create an account first.",
@@ -15,21 +15,13 @@ const ERRORS: Record<string, string> = {
 };
 
 export function LoginForm() {
-  const [me, setMe] = useState<Me>(null);
-  const [checked, setChecked] = useState(false);
+  const { user: me, checked, logout: doLogout } = useSession();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message>(null);
 
   useEffect(() => {
-    let active = true;
-    fetch("/api/auth/me", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : { user: null }))
-      .then((d) => { if (active) setMe(d.user ?? null); })
-      .catch(() => {})
-      .finally(() => { if (active) setChecked(true); });
     const error = new URLSearchParams(window.location.search).get("error");
     if (error && ERRORS[error]) setMessage({ kind: "error", text: ERRORS[error] });
-    return () => { active = false; };
   }, []);
 
   /** "login" never creates an account; "signup" creates one for a new Google email. */
@@ -40,8 +32,7 @@ export function LoginForm() {
 
   async function logout() {
     setBusy(true);
-    await fetch("/api/auth/session", { method: "DELETE" });
-    setMe(null);
+    await doLogout();
     setBusy(false);
   }
 
