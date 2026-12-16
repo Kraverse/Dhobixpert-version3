@@ -26,6 +26,9 @@ export async function POST(request: NextRequest) {
     mode,
   );
 
+  if (account.kind === "not-connected") {
+    return NextResponse.json({ kind: "not-connected" }, { status: 503, headers: noStore });
+  }
   if (account.kind === "unavailable") {
     return NextResponse.json({ kind: "unavailable" }, { status: 503, headers: noStore });
   }

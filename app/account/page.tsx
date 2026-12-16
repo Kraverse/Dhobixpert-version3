@@ -46,7 +46,9 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
               initial={{ name: ready.profile.name || name || "", phone: ready.profile.phone, address: ready.profile.address, pin: ready.profile.pin }}
             />
           ) : (
-            <AccountSetupRetry variant={loaded.kind === "unavailable" ? "unavailable" : "missing"} />
+            <AccountSetupRetry
+              variant={loaded.kind === "not-connected" ? "not-connected" : loaded.kind === "unavailable" ? "unavailable" : "missing"}
+            />
           )}
         </div>
       </main>

@@ -1,11 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { SITE, whatsappLink } from "@/lib/site";
 import "@/components/booking/booking.css";
 
-type Variant = "unavailable" | "missing";
+type Variant = "not-connected" | "unavailable" | "missing";
 
 const WARNING: Record<Variant, string> = {
+  // Not connected means a setting on the website is missing. A retry cannot fix it, so say so.
+  "not-connected": "My account is not switched on for this website yet. You are still signed in, and nothing has been changed.",
   unavailable: "We cannot reach your customer records right now. You are still signed in, and your details have not been changed.",
   missing: "Your account setup is not finished yet. Try again to finish it.",
 };
@@ -36,6 +39,18 @@ export function AccountSetupRetry({ variant }: { variant: Variant }) {
       setReply(REPLY.unavailable);
     }
     setBusy(false);
+  }
+
+  if (variant === "not-connected") {
+    return (
+      <div className="auth-info" role="status">
+        <p>{WARNING["not-connected"]}</p>
+        <p className="small muted">To book or check on your account, contact us on WhatsApp or call {SITE.phoneDisplay}.</p>
+        <a className="btn btn-line" href={whatsappLink("Hi DhobiXpert, I'd like help with my account.")} target="_blank" rel="noreferrer">
+          Message us on WhatsApp
+        </a>
+      </div>
+    );
   }
 
   return (

@@ -17,18 +17,39 @@ const NOT_FOUND = 5;
 
 export type VerifiedUser = { uid: string; email: string; name: string | null; picture: string | null };
 
+/**
+ * "not-connected": Firebase is not configured on this deployment (missing env). Nothing was tried.
+ * "unavailable": Firebase is configured but a read or write failed. These are different problems:
+ * the first needs a deploy setting, the second may clear by itself.
+ */
 export type AccountResult =
   | { kind: "existing" | "linked" | "created"; profile: ProfileDetails; name: string | null }
   | { kind: "no-account" }
   | { kind: "ambiguous"; matches: number }
+  | { kind: "not-connected" }
   | { kind: "unavailable" };
 
 export type LoadResult =
   | { kind: "ok"; name: string | null; email: string; profile: ProfileDetails }
   | { kind: "missing" }
+  | { kind: "not-connected" }
   | { kind: "unavailable" };
 
-export type SaveResult = { kind: "ok" } | { kind: "missing" } | { kind: "unavailable" };
+export type SaveResult = { kind: "ok" } | { kind: "missing" } | { kind: "not-connected" } | { kind: "unavailable" };
+
+/** The database the server gave us, or why there is none. */
+export type DbState = { kind: "ready"; db: AccountDb } | { kind: "not-connected" } | { kind: "unavailable" };
+
+/**
+ * Decides the database state. Missing env or no Admin database means "not-connected" (a deploy
+ * setting). A thrown error while starting the database means "unavailable".
+ */
+export function databaseState(input: { missing: string[]; db: AccountDb | null; failed: boolean }): DbState {
+  if (input.missing.length > 0) return { kind: "not-connected" };
+  if (input.failed) return { kind: "unavailable" };
+  if (!input.db) return { kind: "not-connected" };
+  return { kind: "ready", db: input.db };
+}
 
 /** The Firestore surface used here. The Admin SDK satisfies it; tests use a fake. */
 export type AccountDb = {
@@ -170,6 +191,25 @@ export async function saveProfileIn(db: AccountDb, uid: string, values: ProfileD
   }
 }
 
+/** Each wrapper checks the database state first, so a missing setting never looks like an outage. */
+export async function ensureAccountFrom(state: DbState, user: VerifiedUser, mode: AccountMode, now: Date = new Date()): Promise<AccountResult> {
+  if (state.kind === "not-connected") return { kind: "not-connected" };
+  if (state.kind === "unavailable") return { kind: "unavailable" };
+  return ensureAccountIn(state.db, user, mode, now);
+}
+
+export async function loadProfileFrom(state: DbState, uid: string): Promise<LoadResult> {
+  if (state.kind === "not-connected") return { kind: "not-connected" };
+  if (state.kind === "unavailable") return { kind: "unavailable" };
+  return loadProfileIn(state.db, uid);
+}
+
+export async function saveProfileFrom(state: DbState, uid: string, values: ProfileDetails, now: Date = new Date()): Promise<SaveResult> {
+  if (state.kind === "not-connected") return { kind: "not-connected" };
+  if (state.kind === "unavailable") return { kind: "unavailable" };
+  return saveProfileIn(state.db, uid, values, now);
+}
+
 export type SignInOutcome =
   | { action: "session"; welcomeNew: boolean; retryLater: boolean }
   | { action: "refuse"; reason: "no-account" | "account-review" };
@@ -186,6 +226,8 @@ export function signInOutcome(result: AccountResult): SignInOutcome {
     case "existing":
       return { action: "session", welcomeNew: false, retryLater: false };
     case "unavailable":
+    case "not-connected":
+      // The person is verified, so keep the session. The account page explains what is wrong.
       return { action: "session", welcomeNew: false, retryLater: true };
     case "no-account":
       return { action: "refuse", reason: "no-account" };

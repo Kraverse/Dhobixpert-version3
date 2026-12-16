@@ -36,6 +36,7 @@ export async function POST(request: Request) {
   const result = await saveProfile(user.uid, checked.value);
   if (result.kind === "ok") return NextResponse.json({ kind: "saved" }, { headers: noStore });
   if (result.kind === "missing") return NextResponse.json({ kind: "missing" }, { status: 404, headers: noStore });
+  if (result.kind === "not-connected") return NextResponse.json({ kind: "not-connected" }, { status: 503, headers: noStore });
   if (result.kind === "unavailable") return NextResponse.json({ kind: "unavailable" }, { status: 503, headers: noStore });
   return NextResponse.json({ kind: "failed" }, { status: 500, headers: noStore });
 }
