@@ -85,7 +85,7 @@ export async function verifySupabaseAccessToken(
 
     const signed = Buffer.from(`${parts[0]}.${parts[1]}`, "utf8");
     const signature = Buffer.from(parts[2], "base64url");
-    const publicKey = createPublicKey({ key: jwk, format: "jwk" });
+    const publicKey = createPublicKey({ key: jwk as JsonWebKey, format: "jwk" });
     if (!verifySignature("sha256", signed, { key: publicKey, dsaEncoding: "ieee-p1363" }, signature)) return null;
 
     const claims = decodePart(parts[1]) as SupabaseClaims;
