@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkFirebaseProject, PRODUCTION_FIREBASE_PROJECT_ID } from "@/lib/firebase-project-guard";
+import { checkFirebaseProject, isBrowserFirebaseProjectAllowed, PRODUCTION_FIREBASE_PROJECT_ID } from "@/lib/firebase-project-guard";
 
 describe("Firebase project safety guard", () => {
   it("allows production only when both configs target the production project", () => {
@@ -45,6 +45,27 @@ describe("Firebase project safety guard", () => {
   it("fails closed when either project ID is missing", () => {
     expect(checkFirebaseProject({ vercelEnv: "preview", publicProjectId: "dhobixpert-test" }))
       .toEqual({ ok: false, reason: "missing-project" });
+  });
+
+  it("blocks browser booking writes when Preview has the production public project ID", () => {
+    expect(isBrowserFirebaseProjectAllowed({
+      vercelEnv: "preview",
+      publicProjectId: PRODUCTION_FIREBASE_PROJECT_ID,
+    })).toBe(false);
+  });
+
+  it("allows browser booking writes for the separate Preview test project", () => {
+    expect(isBrowserFirebaseProjectAllowed({
+      vercelEnv: "preview",
+      publicProjectId: "dhobixpert-test",
+    })).toBe(true);
+  });
+
+  it("allows browser booking writes on the Production deployment", () => {
+    expect(isBrowserFirebaseProjectAllowed({
+      vercelEnv: "production",
+      publicProjectId: PRODUCTION_FIREBASE_PROJECT_ID,
+    })).toBe(true);
   });
 
   it("trims whitespace from project IDs", () => {
