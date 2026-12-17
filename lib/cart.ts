@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { buildQuote, type Cart } from "./pricing";
 import { SERVICES, clampQuantity } from "./services";
+import { useServiceCatalog } from "./service-catalog-client";
 
 /** The cart lives in the browser until the database is connected. */
 const KEY = "dx-site-cart";
@@ -66,5 +67,7 @@ function setQty(id: string, value: number) {
 
 export function useCart() {
   const cart = useSyncExternalStore(subscribe, read, () => EMPTY);
-  return { cart, setQty, quote: buildQuote(cart) };
+  const services = useServiceCatalog();
+  const activeServices = services.filter((service) => service.enabled);
+  return { cart, setQty, services: activeServices, quote: buildQuote(cart, undefined, activeServices) };
 }
