@@ -13,7 +13,7 @@ export default function LoginPage() {
       <ContactBar />
       <Header />
       <main className="flow">
-        <div className="wrap narrow">
+        <div className="wrap narrow auth-page">
           <h1>Log in</h1>
           <p className="lead">Log in with your Google account to see your bookings.</p>
           <LoginForm />

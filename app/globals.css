@@ -919,14 +919,20 @@ footer[id] {
 
 .footer-grid {
   display: grid;
-  grid-template-columns: 1.4fr 1.1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 40px;
+  text-align: center;
 }
 
 .footer-logo {
-  height: 62px;
+  display: block;
+  height: 40px;
   width: auto;
-  margin-bottom: 14px;
+  margin: 0 auto 14px;
+}
+
+.footer li {
+  text-align: center;
 }
 
 .footer h2 {
@@ -938,6 +944,7 @@ footer[id] {
 .footer li button {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 10px;
   min-height: 40px;
   background: none;
@@ -961,6 +968,7 @@ footer[id] {
 }
 
 .footer-note {
+  text-align: center;
   border-top: 1px solid var(--line);
   padding-top: 16px;
   margin-top: 32px;

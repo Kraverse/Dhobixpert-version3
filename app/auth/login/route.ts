@@ -9,7 +9,15 @@ export async function GET(request: NextRequest) {
   const portal = requested === "admin" ? "admin" : requested === "signup" ? "signup" : "customer";
   const verifier = randomBytes(32).toString("base64url");
   const challenge = createHash("sha256").update(verifier).digest("base64url");
-  const { url, key } = supabaseAuthConfig();
+  let config: { url: string; key: string };
+  try {
+    config = supabaseAuthConfig();
+  } catch {
+    // Misconfigured environment: send the visitor back with a readable message, not a server error.
+    const back = new URL(portal === "admin" ? "/admin/login?error=oauth" : "/login?error=oauth", request.nextUrl.origin);
+    return NextResponse.redirect(back);
+  }
+  const { url, key } = config;
   // The callback URL is this deployment's own origin, with NO query string. Supabase only
   // accepts redirect_to values that match its Redirect URLs list, and an extra ?portal=
   // would miss the list and fall back to the Site URL (production). The portal travels in a cookie.

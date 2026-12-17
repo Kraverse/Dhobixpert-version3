@@ -1,7 +1,36 @@
-/* Styles for login (Phase 3). */
-.auth { margin-top: 16px; display: grid; gap: 16px; }
+/* Login and sign-up pages (approved design). */
+.auth { margin-top: 0; display: grid; gap: 16px; }
 .google-btn { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; font-size: 1rem; }
 .google-btn:disabled { opacity: 0.6; cursor: not-allowed; }
 .auth-info { display: grid; gap: 10px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--soft); }
 .auth-info p { margin: 0; }
 .field-error { color: var(--bad); font-size: 0.9rem; font-weight: 600; }
+
+/* Centred narrow column with the navy-topped card used across the approved design. */
+.wrap.narrow.auth-page { width: min(460px, 100%); gap: 20px; }
+.auth-page h1,
+.auth-page .lead { text-align: center; }
+.auth-page .lead { color: var(--muted); }
+
+.auth-card {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-top: 5px solid var(--navy);
+  border-radius: var(--radius-lg);
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  box-shadow: 0 18px 40px #08438717;
+}
+.auth-card .auth-heading { font-size: 1.05rem; font-weight: 700; color: var(--ink); }
+.auth-card .divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 0.88rem; }
+.auth-card .divider::before,
+.auth-card .divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+.auth-switch { text-align: center; color: var(--muted); font-size: 0.95rem; }
+.auth-note { text-align: center; color: var(--muted); font-size: 0.88rem; }
+
+@media (max-width: 700px) {
+  .auth-card { padding: 20px; }
+}
