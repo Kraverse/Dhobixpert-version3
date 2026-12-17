@@ -18,7 +18,7 @@ function getAdminApp(): Promise<App | null> {
       if (!raw || !projectId) return null;
 
       try {
-        const serviceAccount = JSON.parse(raw) as { project_id?: unknown };
+        const serviceAccount = JSON.parse(raw);
         const serviceAccountProjectId = typeof serviceAccount.project_id === "string"
           ? serviceAccount.project_id
           : undefined;
@@ -42,7 +42,7 @@ function getAdminApp(): Promise<App | null> {
           }
           return existing;
         }
-        return initializeApp({ credential: cert(serviceAccount as Parameters<typeof cert>[0]), projectId: check.projectId });
+        return initializeApp({ credential: cert(serviceAccount), projectId: check.projectId });
       } catch {
         console.error("Firebase Admin could not start. Check FIREBASE_SERVICE_ACCOUNT_JSON.");
         return null;
