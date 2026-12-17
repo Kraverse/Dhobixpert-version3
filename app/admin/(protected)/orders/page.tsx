@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { requireAdminPage } from "@/lib/session";
-import { listRecentOrders } from "@/lib/admin-orders";
+import { listRecentOrders, searchOrders } from "@/lib/admin-orders";
+import { firstParam } from "@/lib/admin-customers-core";
+import { MAX_ORDER_QUERY_LENGTH } from "@/lib/admin-orders-core";
 import { formatRupees } from "@/lib/pricing";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { StatusControl } from "@/components/admin/StatusControl";
@@ -12,14 +14,38 @@ export const dynamic = "force-dynamic";
 const dateTime = (iso: string | null) =>
   iso ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(iso)) : "—";
 
-export default async function OrdersPage() {
+export default async function OrdersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string | string[] }>;
+}) {
   const user = await requireAdminPage();
-  const result = await listRecentOrders();
+  const q = firstParam((await searchParams).q).slice(0, MAX_ORDER_QUERY_LENGTH);
+  const searching = q.trim() !== "";
+  const result = searching ? await searchOrders(q) : await listRecentOrders();
+  const truncated: boolean = searching && "truncated" in result && result.truncated === true;
 
   return (
     <AdminShell email={user.email} current="orders">
       <h1>Orders</h1>
       <p className="admin-small">Latest 100 bookings, newest first. Move an order to its next stage with the button in the last column.</p>
+      <form method="get" className="admin-filters" role="search" style={{ marginTop: 12 }}>
+        <input
+          name="q"
+          defaultValue={q}
+          maxLength={MAX_ORDER_QUERY_LENGTH}
+          placeholder="Search by reference, customer name or phone"
+          aria-label="Search orders by reference, customer name or phone"
+        />
+        <button type="submit">Search</button>
+        {searching && <a href="/admin/orders" className="admin-small" style={{ marginLeft: 8 }}>Clear</a>}
+      </form>
+      {searching && result.kind === "ok" && (
+        <p className="admin-small" style={{ marginTop: 8 }}>
+          {result.orders.length} result{result.orders.length === 1 ? "" : "s"} for &ldquo;{q.trim()}&rdquo;.
+          {truncated && " Only the newest 500 bookings were searched by name or partial phone, so older matches may be missing. Search by full reference or full 10-digit phone to find any booking."}
+        </p>
+      )}
       {result.kind !== "ok" ? (
         <div className="admin-notice" role="status" style={{ marginTop: 16 }}>
           {result.kind === "not-connected"
@@ -27,7 +53,7 @@ export default async function OrdersPage() {
             : "Bookings could not be loaded right now. Try again in a moment."}
         </div>
       ) : result.orders.length === 0 ? (
-        <div className="admin-notice" role="status" style={{ marginTop: 16 }}>No bookings yet.</div>
+        <div className="admin-notice" role="status" style={{ marginTop: 16 }}>{searching ? "No orders match this search." : "No bookings yet."}</div>
       ) : (
         <div className="admin-table-wrap" style={{ marginTop: 16 }}>
           <table className="admin-table">
