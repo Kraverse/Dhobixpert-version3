@@ -112,3 +112,8 @@
 .delivery-override-form { display: grid; gap: 6px; width: min(100%, 300px); margin-top: 6px; }
 .delivery-override-form label { color: var(--muted); font-size: 12px; font-weight: 600; }
 .delivery-override-form input { width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 7px; font: inherit; font-size: 12px; }
+
+/* Admin service pricing editor */
+.service-rate-input { width: 110px; max-width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 7px; font: inherit; font-size: 13px; }
+.service-enabled { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; font-size: 13px; }
+.service-enabled input { accent-color: var(--navy); width: 16px; height: 16px; }
