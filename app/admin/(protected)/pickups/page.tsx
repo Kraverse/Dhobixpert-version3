@@ -71,7 +71,7 @@ function Queue({ title, empty, orders }: { title: string; empty: string; orders:
                       <a href={`tel:+91${o.customer.phone}`}>{o.customer.phone}</a>
                     </td>
                     <td><span className="admin-small">{o.customer.address}, {o.customer.pin}</span></td>
-                    <td>{next ? <StatusControl reference={o.reference} from={o.status} to={next} /> : "—"}</td>
+                    <td>{next ? <StatusControl reference={o.reference} from={o.status} to={next} isOwner={user.isOwner} /> : "—"}</td>
                   </tr>
                 );
               })}
