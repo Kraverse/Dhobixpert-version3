@@ -3,11 +3,11 @@
 import { Icon } from "@/components/site/Icon";
 import { useCart } from "@/lib/cart";
 import { formatRupees } from "@/lib/pricing";
-import { ON_REQUEST, SERVICES, UNIT_LABEL, clampQuantity, quantityStep, startingQuantity } from "@/lib/services";
+import { ON_REQUEST, UNIT_LABEL, clampQuantity, quantityStep, startingQuantity } from "@/lib/services";
 
 /** Step 1: choose services and how much of each. */
 export function ServicesStep({ onNext }: { onNext: () => void }) {
-  const { cart, setQty, quote } = useCart();
+  const { cart, setQty, quote, services } = useCart();
 
   return (
     <section aria-labelledby="step-services">
@@ -15,7 +15,7 @@ export function ServicesStep({ onNext }: { onNext: () => void }) {
       <p className="muted">Prices are per unit. Pick what you need and set the amount.</p>
 
       <ul className="svc-list">
-        {SERVICES.map((service) => {
+        {services.map((service) => {
           const qty = cart[service.id] ?? 0;
           const step = quantityStep(service.unit);
           return (
