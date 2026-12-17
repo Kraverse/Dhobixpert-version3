@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { checkFirebaseProject, isBrowserFirebaseProjectAllowed, PRODUCTION_FIREBASE_PROJECT_ID } from "@/lib/firebase-project-guard";
+import {
+  checkFirebaseProject,
+  isBrowserFirebaseProjectAllowed,
+  PRODUCTION_FIREBASE_PROJECT_ID,
+} from "@/lib/firebase-project-guard";
 
 describe("Firebase project safety guard", () => {
   it("allows production only when both configs target the production project", () => {
@@ -47,6 +51,14 @@ describe("Firebase project safety guard", () => {
       .toEqual({ ok: false, reason: "missing-project" });
   });
 
+  it("trims whitespace from project IDs", () => {
+    expect(checkFirebaseProject({
+      vercelEnv: "preview",
+      publicProjectId: " dhobixpert-test ",
+      serviceAccountProjectId: "dhobixpert-test",
+    })).toEqual({ ok: true, projectId: "dhobixpert-test" });
+  });
+
   it("blocks browser booking writes outside Production when the public project ID is production", () => {
     expect(isBrowserFirebaseProjectAllowed({
       vercelEnv: "preview",
@@ -54,7 +66,13 @@ describe("Firebase project safety guard", () => {
     })).toBe(false);
   });
 
-  it("blocks browser booking writes to the production project in local development too", () => {\n    expect(isBrowserFirebaseProjectAllowed({ publicProjectId: PRODUCTION_FIREBASE_PROJECT_ID })).toBe(false);\n  });\n\n  it("allows browser booking writes for the separate Preview test project", () => {
+  it("blocks browser booking writes to the production project in local development too", () => {
+    expect(isBrowserFirebaseProjectAllowed({
+      publicProjectId: PRODUCTION_FIREBASE_PROJECT_ID,
+    })).toBe(false);
+  });
+
+  it("allows browser booking writes for the separate Preview test project", () => {
     expect(isBrowserFirebaseProjectAllowed({
       vercelEnv: "preview",
       publicProjectId: "dhobixpert-test",
@@ -66,13 +84,5 @@ describe("Firebase project safety guard", () => {
       vercelEnv: "production",
       publicProjectId: PRODUCTION_FIREBASE_PROJECT_ID,
     })).toBe(true);
-  });
-
-  it("trims whitespace from project IDs", () => {
-    expect(checkFirebaseProject({
-      vercelEnv: "preview",
-      publicProjectId: " dhobixpert-test ",
-      serviceAccountProjectId: "dhobixpert-test",
-    })).toEqual({ ok: true, projectId: "dhobixpert-test" });
   });
 });
