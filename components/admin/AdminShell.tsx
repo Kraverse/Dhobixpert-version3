@@ -13,7 +13,7 @@ export const ADMIN_SECTIONS = [
   { id: "analytics", label: "Analytics", href: "/admin/analytics", built: true, icon: "chart" },
   { id: "payments", label: "Payments", href: "/admin/payments", built: true, icon: "card" },
   { id: "support", label: "Support", href: "/admin/support", built: true, icon: "chat" },
-  { id: "settings", label: "Settings", href: "/admin/settings", built: false, icon: "gear" },
+  { id: "settings", label: "Settings", href: "/admin/settings", built: true, icon: "gear" },
 ] as const;
 
 function NavIcon({ id }: { id: string }) {
