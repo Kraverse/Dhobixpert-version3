@@ -44,7 +44,7 @@ export type StatusUpdateResult =
  * and changed together. Callers must check the admin session and origin first.
  * Only `status` and `statusUpdatedAt` are written; customer details are never changed.
  */
-export async function advanceOrderStatus(reference: string, from: string, to: string): Promise<StatusUpdateResult> {
+export async function advanceOrderStatus(reference: string, from: string, to: string, paymentOverride?: { reason: string; approvedBy: string }): Promise<StatusUpdateResult> {
   let db: Awaited<ReturnType<typeof getAdminDb>>;
   try {
     db = await getAdminDb();
@@ -69,7 +69,15 @@ export async function advanceOrderStatus(reference: string, from: string, to: st
         }, 0);
         const total = snap.data()?.total;
         const due = Math.max(0, (typeof total === "number" ? total : 0) - paid);
-        if (due > 0) return { kind: "payment-required", due };
+        if (due > 0 && !paymentOverride) return { kind: "payment-required", due };
+        if (due > 0 && paymentOverride) {
+          tx.create(ref.collection("paymentOverrides").doc(), {
+            reason: paymentOverride.reason,
+            approvedBy: paymentOverride.approvedBy,
+            amountDueAtApproval: due,
+            createdAt: new Date(),
+          });
+        }
       }
       tx.update(ref, { status: to, statusUpdatedAt: new Date() });
       return { kind: "ok", status: to };
