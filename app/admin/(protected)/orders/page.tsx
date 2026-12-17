@@ -64,7 +64,7 @@ export default async function OrdersPage() {
                   <td className="num">{formatRupees(o.total)}</td>
                   <td>
                     {nextStatus(o.status) ? (
-                      <StatusControl reference={o.reference} from={o.status} to={nextStatus(o.status)!} />
+                      <StatusControl reference={o.reference} from={o.status} to={nextStatus(o.status)!} isOwner={user.isOwner} />
                     ) : (
                       <span className="admin-small">—</span>
                     )}
