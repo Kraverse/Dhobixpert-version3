@@ -23,13 +23,13 @@ export default async function PickupsPage() {
             : "Bookings could not be loaded right now. Try again in a moment."}
         </div>
       ) : (
-        <Queues orders={result.orders} />
+        <Queues orders={result.orders} isOwner={user.isOwner} />
       )}
     </AdminShell>
   );
 }
 
-function Queues({ orders }: { orders: AdminOrder[] }) {
+function Queues({ orders, isOwner }: { orders: AdminOrder[]; isOwner: boolean }) {
   const g = groupForPickups(orders);
   return (
     <>
@@ -71,7 +71,7 @@ function Queue({ title, empty, orders }: { title: string; empty: string; orders:
                       <a href={`tel:+91${o.customer.phone}`}>{o.customer.phone}</a>
                     </td>
                     <td><span className="admin-small">{o.customer.address}, {o.customer.pin}</span></td>
-                    <td>{next ? <StatusControl reference={o.reference} from={o.status} to={next} isOwner={user.isOwner} /> : "—"}</td>
+                    <td>{next ? <StatusControl reference={o.reference} from={o.status} to={next} isOwner={isOwner} /> : "—"}</td>
                   </tr>
                 );
               })}
