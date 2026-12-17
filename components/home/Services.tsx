@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useCart } from "@/lib/cart";
 import { formatRupees } from "@/lib/pricing";
-import { ON_REQUEST, SERVICES } from "@/lib/services";
+import { ON_REQUEST } from "@/lib/services";
 import { NEW_TAB, whatsappLink } from "@/lib/site";
 import { ServiceCard } from "./ServiceCard";
 
 export function Services() {
-  const { cart, setQty, quote } = useCart();
+  const { cart, setQty, quote, services } = useCart();
   const count = quote.lines.length;
 
   return (
@@ -19,7 +19,7 @@ export function Services() {
           <p className="muted">Rates are estimates. We check the weight or count at pickup.</p>
         </div>
         <ul className="svc-grid">
-          {SERVICES.map((service) => (
+          {services.map((service) => (
             <ServiceCard
               key={service.id}
               service={service}
