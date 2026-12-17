@@ -6,6 +6,7 @@ import { formatRupees } from "@/lib/pricing";
 
 export function ServicePricingEditor({ initialServices }: { initialServices: ManagedService[] }) {
   const [services, setServices] = useState(initialServices);
+  const [savedRates, setSavedRates] = useState(() => Object.fromEntries(initialServices.map((service) => [service.id, service.rate])));
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -31,6 +32,7 @@ export function ServicePricingEditor({ initialServices }: { initialServices: Man
       });
       const result = await response.json().catch(() => ({})) as { kind?: string };
       if (response.ok && result.kind === "ok") {
+        setSavedRates(Object.fromEntries(services.map((service) => [service.id, service.rate])));
         setMessage("Service rates saved. New customer quotes will use these rates.");
       } else if (result.kind === "not-connected") {
         setMessage("Database is not connected. Nothing was saved.");
@@ -57,7 +59,7 @@ export function ServicePricingEditor({ initialServices }: { initialServices: Man
               <tr key={service.id}>
                 <td><strong>{service.name}</strong><br /><span className="admin-small">{service.examples}</span></td>
                 <td>{service.unit}</td>
-                <td>{formatRupees(service.rate)} / {service.unit}</td>
+                <td>{formatRupees(savedRates[service.id] ?? service.rate)} / {service.unit}</td>
                 <td>
                   <input
                     className="service-rate-input"
