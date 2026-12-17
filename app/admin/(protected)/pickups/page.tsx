@@ -33,15 +33,15 @@ function Queues({ orders, isOwner }: { orders: AdminOrder[]; isOwner: boolean })
   const g = groupForPickups(orders);
   return (
     <>
-      <Queue title={`To collect (${g.toCollect.length})`} empty="Nothing waiting for pickup." orders={g.toCollect} />
-      <Queue title={`With us (${g.inProcess.length})`} empty="Nothing being cleaned right now." orders={g.inProcess} />
-      <Queue title={`Ready to deliver (${g.toDeliver.length})`} empty="No orders ready to deliver." orders={g.toDeliver} />
+      <Queue title={`To collect (${g.toCollect.length})`} empty="Nothing waiting for pickup." orders={g.toCollect} isOwner={isOwner} />
+      <Queue title={`With us (${g.inProcess.length})`} empty="Nothing being cleaned right now." orders={g.inProcess} isOwner={isOwner} />
+      <Queue title={`Ready to deliver (${g.toDeliver.length})`} empty="No orders ready to deliver." orders={g.toDeliver} isOwner={isOwner} />
       <p className="admin-small admin-section">Delivered in this list: {g.deliveredCount}.</p>
     </>
   );
 }
 
-function Queue({ title, empty, orders }: { title: string; empty: string; orders: AdminOrder[] }) {
+function Queue({ title, empty, orders, isOwner }: { title: string; empty: string; orders: AdminOrder[]; isOwner: boolean }) {
   return (
     <section className="admin-section">
       <h2>{title}</h2>
