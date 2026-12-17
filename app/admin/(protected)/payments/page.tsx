@@ -74,6 +74,22 @@ function PaymentOrderCard({ order }: { order: PaymentOrder }) {
           </table>
         </div>
       )}
+      {order.overrides.length > 0 && (
+        <div className="admin-section">
+          <h3>Owner delivery overrides</h3>
+          <div className="admin-table-wrap">
+            <table className="admin-table">
+              <thead><tr><th>Approved</th><th>Outstanding at approval</th><th>Reason</th><th>Approved by</th></tr></thead>
+              <tbody>{order.overrides.map((override) => <tr key={override.id}>
+                <td>{dateTime(override.createdAt)}</td>
+                <td>{formatRupees(override.amountDueAtApproval)}</td>
+                <td>{override.reason}</td>
+                <td>{override.approvedBy}</td>
+              </tr>)}</tbody>
+            </table>
+          </div>
+        </div>
+      )}
       <div className="admin-section"><RecordPayment reference={order.reference} due={order.due} /></div>
     </section>
   );
