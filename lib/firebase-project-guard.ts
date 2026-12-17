@@ -2,7 +2,7 @@ export const PRODUCTION_FIREBASE_PROJECT_ID = "dhobixpert-aab61";
 
 export type FirebaseProjectCheck =
   | { ok: true; projectId: string }
-  | { ok: false; reason: "missing-project" | "project-mismatch" | "preview-production-project" | "production-project-mismatch" };
+  | { ok: false; reason: "missing-project" | "project-mismatch" | "non-production-production-project" | "production-project-mismatch" };
 
 /**
  * Fail closed when the public Firebase config and Admin service account disagree.
@@ -17,7 +17,7 @@ export function checkFirebaseProject(input: {
   const serviceAccountProjectId = input.serviceAccountProjectId?.trim();
   if (!projectId || !serviceAccountProjectId) return { ok: false, reason: "missing-project" };
   if (projectId !== serviceAccountProjectId) return { ok: false, reason: "project-mismatch" };
-  if (input.vercelEnv === "preview" && projectId === PRODUCTION_FIREBASE_PROJECT_ID) {
+  if (input.vercelEnv !== "production" && projectId === PRODUCTION_FIREBASE_PROJECT_ID) {
     return { ok: false, reason: "preview-production-project" };
   }
   if (input.vercelEnv === "production" && projectId !== PRODUCTION_FIREBASE_PROJECT_ID) {
@@ -33,5 +33,5 @@ export function isBrowserFirebaseProjectAllowed(input: {
 }): boolean {
   const projectId = input.publicProjectId?.trim();
   if (!projectId) return false;
-  return !(input.vercelEnv === "preview" && projectId === PRODUCTION_FIREBASE_PROJECT_ID);
+  return !(input.vercelEnv === "production" && projectId !== PRODUCTION_FIREBASE_PROJECT_ID) && !(input.vercelEnv !== "production" && projectId === PRODUCTION_FIREBASE_PROJECT_ID);
 }
