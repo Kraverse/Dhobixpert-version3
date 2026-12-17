@@ -2,12 +2,27 @@ import { NextResponse } from "next/server";
 import { isSameOrigin } from "@/lib/auth-policy";
 import { userFromRequest } from "@/lib/session";
 import { validateProfileEdit } from "@/lib/customers";
-import { saveProfile } from "@/lib/customers-server";
+import { loadProfile, saveProfile } from "@/lib/customers-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const noStore = { "Cache-Control": "no-store" };
+
+/** GET: load only the signed-in customer's saved details for booking prefill. */
+export async function GET(request: Request) {
+  const user = await userFromRequest(request);
+  if (!user) return NextResponse.json({ kind: "unauthenticated" }, { status: 401, headers: noStore });
+
+  const result = await loadProfile(user.uid);
+  if (result.kind === "ok") {
+    return NextResponse.json({ kind: "ok", name: result.name, profile: result.profile }, { headers: noStore });
+  }
+  if (result.kind === "missing") {
+    return NextResponse.json({ kind: "missing" }, { status: 404, headers: noStore });
+  }
+  return NextResponse.json({ kind: "unavailable" }, { status: 503, headers: noStore });
+}
 
 /**
  * POST: a signed-in customer edits their own profile. The uid comes only from the verified
