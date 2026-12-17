@@ -40,7 +40,7 @@ async function loadKeys(url: string, force = false): Promise<Jwk[] | null> {
       if (!response.ok) return null;
       const body = (await response.json()) as Jwks;
       const keys = Array.isArray(body.keys)
-        ? body.keys.filter((key) => key.kid && key.kty === "EC" && key.crv === "P-256" && key.alg === "ES256")
+        ? body.keys.filter((key) => key.kid && key.kty === "EC" && key.crv === "P-256" && (!key.alg || key.alg === "ES256") && (!key.use || key.use === "sig"))
         : [];
       if (!keys.length) return null;
       cachedKeys = keys;
