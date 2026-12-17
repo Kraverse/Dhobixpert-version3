@@ -31,7 +31,8 @@ export function StatusControl({ reference, from, to }: { reference: string; from
         return;
       }
       if (data.kind === "conflict") setError(`Already changed to ${LABEL[data.current ?? ""] ?? "another stage"}. Refreshing.`);
-      else if (data.kind === "payment-required") setError(`Record the remaining ₹${data.due ?? 0} before delivery.`);\n      else if (data.kind === "not-connected") setError("Database not connected.");
+      else if (data.kind === "payment-required") setError(`Record the remaining ₹${data.due ?? 0} before delivery.`);
+      else if (data.kind === "not-connected") setError("Database not connected.");
       else setError("Could not update. Try again.");
       if (data.kind === "conflict") router.refresh();
     } catch {
