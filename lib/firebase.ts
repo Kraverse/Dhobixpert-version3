@@ -1,6 +1,7 @@
 /**
- * Shared Firebase web settings. The same project is used for login (Firebase Auth)
- * and the booking database (Cloud Firestore). Values come from environment variables.
+ * Shared Firebase web settings for the customer booking database.
+ * Authentication is handled by Supabase; Firestore remains the booking store.
+ * Values come from environment variables.
  */
 export const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
