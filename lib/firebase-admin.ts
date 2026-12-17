@@ -13,8 +13,10 @@ let appPromise: Promise<App | null> | undefined;
 function getAdminApp(): Promise<App | null> {
   if (!appPromise) {
     appPromise = (async () => {
-      const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
-      const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
+      const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim();
+      // Vercel environment values can accidentally contain leading/trailing whitespace.
+      // Firestore uses projectId in gRPC metadata, where whitespace is invalid.
+      const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim();
       if (!raw || !projectId) return null;
       try {
         const { cert, getApps, initializeApp } = await import("firebase-admin/app");
