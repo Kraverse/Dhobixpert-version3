@@ -25,13 +25,13 @@ export function StatusControl({ reference, from, to }: { reference: string; from
         body: JSON.stringify({ from, to }),
         cache: "no-store",
       });
-      const data = (await res.json().catch(() => ({}))) as { kind?: string; current?: string };
+      const data = (await res.json().catch(() => ({}))) as { kind?: string; current?: string; due?: number };
       if (res.ok && data.kind === "ok") {
         router.refresh();
         return;
       }
       if (data.kind === "conflict") setError(`Already changed to ${LABEL[data.current ?? ""] ?? "another stage"}. Refreshing.`);
-      else if (data.kind === "not-connected") setError("Database not connected.");
+      else if (data.kind === "payment-required") setError(`Record the remaining ₹${data.due ?? 0} before delivery.`);\n      else if (data.kind === "not-connected") setError("Database not connected.");
       else setError("Could not update. Try again.");
       if (data.kind === "conflict") router.refresh();
     } catch {
