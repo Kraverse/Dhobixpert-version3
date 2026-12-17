@@ -11,6 +11,13 @@ export type PaymentEntry = {
   recordedBy: string;
   createdAt: string | null;
 };
+export type PaymentOverride = {
+  id: string;
+  reason: string;
+  approvedBy: string;
+  amountDueAtApproval: number;
+  createdAt: string | null;
+};
 export type PaymentOrder = {
   reference: string;
   customerName: string;
@@ -20,6 +27,7 @@ export type PaymentOrder = {
   due: number;
   status: "unpaid" | "partial" | "paid";
   payments: PaymentEntry[];
+  overrides: PaymentOverride[];
 };
 
 export type PaymentListResult =
@@ -57,6 +65,18 @@ export async function listPaymentOrders(limit = 100): Promise<PaymentListResult>
           createdAt: createdAt ? createdAt.toISOString() : null,
         };
       });
+      const overrideSnap = await doc.ref.collection("paymentOverrides").orderBy("createdAt", "asc").get();
+      const overrides: PaymentOverride[] = overrideSnap.docs.map((overrideDoc) => {
+        const override = overrideDoc.data();
+        const createdAt = override.createdAt?.toDate?.() as Date | undefined;
+        return {
+          id: overrideDoc.id,
+          reason: typeof override.reason === "string" ? override.reason : "",
+          approvedBy: typeof override.approvedBy === "string" ? override.approvedBy : "Owner",
+          amountDueAtApproval: asAmount(override.amountDueAtApproval),
+          createdAt: createdAt ? createdAt.toISOString() : null,
+        };
+      });
       const paid = payments.reduce((sum, payment) => sum + payment.amount, 0);
       return {
         reference: doc.id,
@@ -67,6 +87,7 @@ export async function listPaymentOrders(limit = 100): Promise<PaymentListResult>
         due: Math.max(0, total - paid),
         status: paymentState(total, paid),
         payments,
+        overrides,
       } satisfies PaymentOrder;
     }));
     return { kind: "ok", orders };
