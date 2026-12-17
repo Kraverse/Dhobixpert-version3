@@ -1,11 +1,20 @@
 /**
- * Shared Firebase web settings. The same project is used for login (Firebase Auth)
- * and the booking database (Cloud Firestore). Values come from environment variables.
+ * Shared Firebase web settings for the customer booking database.
+ * Authentication is handled by Supabase; Firestore remains the booking store.
+ * Preview builds refuse the production project so test pages cannot write live bookings.
  */
+import { isBrowserFirebaseProjectAllowed } from "./firebase-project-guard";
+
+const publicProjectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim();
+const appEnvironment = process.env.NEXT_PUBLIC_DHOBIX_APP_ENV;
+
 export const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
   authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim(),
+  projectId: isBrowserFirebaseProjectAllowed({
+    vercelEnv: appEnvironment,
+    publicProjectId,
+  }) ? publicProjectId : undefined,
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
