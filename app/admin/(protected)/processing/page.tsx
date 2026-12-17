@@ -23,13 +23,13 @@ export default async function ProcessingPage() {
             : "Processing orders could not be loaded right now. Try again in a moment."}
         </div>
       ) : (
-        <ProcessingQueues orders={result.orders} />
+        <ProcessingQueues orders={result.orders} isOwner={user.isOwner} />
       )}
     </AdminShell>
   );
 }
 
-function ProcessingQueues({ orders }: { orders: AdminOrder[] }) {
+function ProcessingQueues({ orders, isOwner }: { orders: AdminOrder[]; isOwner: boolean }) {
   const picked = orders.filter((order) => order.status === "picked");
   const cleaning = orders.filter((order) => order.status === "cleaning");
 
@@ -39,14 +39,14 @@ function ProcessingQueues({ orders }: { orders: AdminOrder[] }) {
         <div className="admin-card accent"><div className="label">Collected, awaiting processing</div><div className="value">{picked.length}</div></div>
         <div className="admin-card"><div className="label">Currently being cleaned</div><div className="value">{cleaning.length}</div></div>
       </div>
-      <StageQueue title="Collected" description="Laundry collected from the customer and waiting to enter cleaning." orders={picked} empty="No collected orders are waiting." />
-      <StageQueue title="Being cleaned" description="Orders currently in washing, drying, ironing or finishing." orders={cleaning} empty="No orders are currently being cleaned." />
+      <StageQueue title="Collected" description="Laundry collected from the customer and waiting to enter cleaning." orders={picked} isOwner={isOwner} empty="No collected orders are waiting." />
+      <StageQueue title="Being cleaned" description="Orders currently in washing, drying, ironing or finishing." orders={cleaning} isOwner={isOwner} empty="No orders are currently being cleaned." />
       <p className="admin-small admin-section">Counts cover the latest {orders.length} bookings loaded by the dashboard.</p>
     </>
   );
 }
 
-function StageQueue({ title, description, orders, empty }: { title: string; description: string; orders: AdminOrder[]; empty: string }) {
+function StageQueue({ title, description, orders, isOwner, empty }: { title: string; description: string; orders: AdminOrder[]; isOwner: boolean; empty: string }) {
   return (
     <section className="admin-section">
       <h2>{title} ({orders.length})</h2>
@@ -66,7 +66,7 @@ function StageQueue({ title, description, orders, empty }: { title: string; desc
                     <td>{order.customer.name || "—"}<br /><a href={`tel:+91${order.customer.phone}`}>{order.customer.phone}</a></td>
                     <td>{order.lines.map((line, index) => <div key={index}>{line.name} × {line.qty} {line.unit}</div>)}</td>
                     <td><span className="badge orange">{order.statusLabel}</span></td>
-                    <td>{next ? <StatusControl reference={order.reference} from={order.status} to={next} /> : "—"}</td>
+                    <td>{next ? <StatusControl reference={order.reference} from={order.status} to={next} isOwner={isOwner} /> : "—"}</td>
                   </tr>
                 );
               })}
