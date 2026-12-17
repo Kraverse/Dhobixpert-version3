@@ -1,0 +1,50 @@
+import "server-only";
+import { getAdminDb } from "./firebase-admin";
+import { defaultServiceCatalog, mergeServiceSettings, type ManagedService, type ServiceSetting } from "./service-catalog-core";
+
+const CONFIG_COLLECTION = "siteConfig";
+const CONFIG_DOCUMENT = "serviceCatalog";
+
+export type ServiceCatalogResult =
+  | { kind: "ok"; services: ManagedService[] }
+  | { kind: "not-connected" }
+  | { kind: "failed" };
+
+export async function getManagedServiceCatalog(): Promise<ServiceCatalogResult> {
+  try {
+    const db = await getAdminDb();
+    if (!db) return { kind: "not-connected" };
+    const snap = await db.collection(CONFIG_COLLECTION).doc(CONFIG_DOCUMENT).get();
+    return { kind: "ok", services: mergeServiceSettings(snap.data()?.services) };
+  } catch (error) {
+    console.error("Service catalogue read failed", error);
+    return { kind: "failed" };
+  }
+}
+
+export async function getPublicServiceCatalog(): Promise<ManagedService[]> {
+  try {
+    const db = await getAdminDb();
+    if (!db) return defaultServiceCatalog();
+    const snap = await db.collection(CONFIG_COLLECTION).doc(CONFIG_DOCUMENT).get();
+    return mergeServiceSettings(snap.data()?.services);
+  } catch (error) {
+    console.error("Public service catalogue read failed");
+    return defaultServiceCatalog();
+  }
+}
+
+export async function saveManagedServiceCatalog(settings: Record<string, ServiceSetting>) {
+  const db = await getAdminDb();
+  if (!db) return { kind: "not-connected" as const };
+  try {
+    await db.collection(CONFIG_COLLECTION).doc(CONFIG_DOCUMENT).set({
+      services: settings,
+      updatedAt: new Date(),
+    }, { merge: true });
+    return { kind: "ok" as const };
+  } catch (error) {
+    console.error("Service catalogue save failed", error);
+    return { kind: "failed" as const };
+  }
+}
