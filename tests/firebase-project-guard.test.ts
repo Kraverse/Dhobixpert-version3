@@ -10,12 +10,12 @@ describe("Firebase project safety guard", () => {
     })).toEqual({ ok: true, projectId: PRODUCTION_FIREBASE_PROJECT_ID });
   });
 
-  it("blocks production Firebase credentials in Vercel Preview", () => {
+  it("blocks production Firebase credentials outside Vercel Production", () => {
     expect(checkFirebaseProject({
       vercelEnv: "preview",
       publicProjectId: PRODUCTION_FIREBASE_PROJECT_ID,
       serviceAccountProjectId: PRODUCTION_FIREBASE_PROJECT_ID,
-    })).toEqual({ ok: false, reason: "preview-production-project" });
+    })).toEqual({ ok: false, reason: "non-production-production-project" });
   });
 
   it("allows a separate matching test project in Preview", () => {
@@ -47,14 +47,14 @@ describe("Firebase project safety guard", () => {
       .toEqual({ ok: false, reason: "missing-project" });
   });
 
-  it("blocks browser booking writes when Preview has the production public project ID", () => {
+  it("blocks browser booking writes outside Production when the public project ID is production", () => {
     expect(isBrowserFirebaseProjectAllowed({
       vercelEnv: "preview",
       publicProjectId: PRODUCTION_FIREBASE_PROJECT_ID,
     })).toBe(false);
   });
 
-  it("allows browser booking writes for the separate Preview test project", () => {
+  it("blocks browser booking writes to the production project in local development too", () => {\n    expect(isBrowserFirebaseProjectAllowed({ publicProjectId: PRODUCTION_FIREBASE_PROJECT_ID })).toBe(false);\n  });\n\n  it("allows browser booking writes for the separate Preview test project", () => {
     expect(isBrowserFirebaseProjectAllowed({
       vercelEnv: "preview",
       publicProjectId: "dhobixpert-test",
