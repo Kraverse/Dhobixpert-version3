@@ -135,4 +135,11 @@ describe("POST /api/account/profile guard", () => {
     }));
     expect(r.status).toBe(401);
   });
+
+  it("refuses a profile prefill request with no login", async () => {
+    const { GET } = await import("@/app/api/account/profile/route");
+    const r = await GET(new Request("https://dhobixpert.example/api/account/profile"));
+    expect(r.status).toBe(401);
+    expect(r.headers.get("cache-control")).toBe("no-store");
+  });
 });
