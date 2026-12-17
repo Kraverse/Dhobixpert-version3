@@ -29,12 +29,21 @@ export async function POST(request: Request, { params }: { params: Promise<{ ref
   } catch {
     return NextResponse.json({ kind: "invalid" }, { status: 400, headers: noStore });
   }
-  const input = (body ?? {}) as { from?: unknown; to?: unknown };
+  const input = (body ?? {}) as { from?: unknown; to?: unknown; overrideReason?: unknown };
   if (typeof input.from !== "string" || typeof input.to !== "string") {
     return NextResponse.json({ kind: "invalid" }, { status: 400, headers: noStore });
   }
 
-  const result = await advanceOrderStatus(normaliseReference(reference), input.from, input.to);
+  let paymentOverride: { reason: string; approvedBy: string } | undefined;
+  if (input.overrideReason !== undefined) {
+    if (typeof input.overrideReason !== "string" || input.overrideReason.trim().length < 8 || input.overrideReason.trim().length > 240) {
+      return NextResponse.json({ kind: "invalid-override-reason" }, { status: 422, headers: noStore });
+    }
+    if (!guard.user.isOwner) return NextResponse.json({ error: "owner-required" }, { status: 403, headers: noStore });
+    paymentOverride = { reason: input.overrideReason.trim(), approvedBy: guard.user.email };
+  }
+
+  const result = await advanceOrderStatus(normaliseReference(reference), input.from, input.to, paymentOverride);
   const status =
     result.kind === "ok" ? 200
     : result.kind === "invalid" ? 422
