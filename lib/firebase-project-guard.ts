@@ -25,3 +25,13 @@ export function checkFirebaseProject(input: {
   }
   return { ok: true, projectId };
 }
+
+/** Client-side booking writes must also refuse the production project on Preview. */
+export function isBrowserFirebaseProjectAllowed(input: {
+  vercelEnv?: string;
+  publicProjectId?: string;
+}): boolean {
+  const projectId = input.publicProjectId?.trim();
+  if (!projectId) return false;
+  return !(input.vercelEnv === "preview" && projectId === PRODUCTION_FIREBASE_PROJECT_ID);
+}
