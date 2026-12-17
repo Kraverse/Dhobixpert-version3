@@ -39,7 +39,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ ref
     result.kind === "ok" ? 200
     : result.kind === "invalid" ? 422
     : result.kind === "not-found" ? 404
-    : result.kind === "conflict" ? 409
+    : result.kind === "conflict" || result.kind === "payment-required" ? 409
     : result.kind === "not-connected" ? 503
     : 500;
   return NextResponse.json(result, { status, headers: noStore });
