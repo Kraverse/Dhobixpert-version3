@@ -4,6 +4,7 @@ import {
   CUSTOMER_SESSION_MS,
   decideLogin,
   isAllowlistedAdmin,
+  isAllowlistedOwner,
   isSameOrigin,
   parsePortal,
   readCookie,
@@ -28,6 +29,23 @@ describe("admin allowlist", () => {
   it("rejects a missing email", () => {
     expect(isAllowlistedAdmin(null, true)).toBe(false);
     expect(isAllowlistedAdmin("", true)).toBe(false);
+  });
+});
+
+
+describe("owner allowlist", () => {
+  it("allows the verified owner account", () => {
+    expect(isAllowlistedOwner("katkekartik07@gmail.com", true)).toBe(true);
+  });
+  it("normalizes owner email casing and whitespace", () => {
+    expect(isAllowlistedOwner("  KatkeKartik07@Gmail.com ", true)).toBe(true);
+  });
+  it("does not grant owner rights to a different admin", () => {
+    expect(isAllowlistedOwner("another.admin@example.com", true)).toBe(false);
+  });
+  it("rejects an unverified or missing owner email", () => {
+    expect(isAllowlistedOwner("katkekartik07@gmail.com", false)).toBe(false);
+    expect(isAllowlistedOwner(null, true)).toBe(false);
   });
 });
 
