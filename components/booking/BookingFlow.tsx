@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./booking.css";
 import { EMPTY_DETAILS, type Details } from "@/lib/details";
 import { useCart } from "@/lib/cart";
@@ -22,10 +22,47 @@ export function BookingFlow({ initialDetails }: { initialDetails?: Details } = {
   const [step, setStep] = useState(0);
   const [pickupDate, setPickupDate] = useState<string | null>(null);
   const [details, setDetails] = useState<Details>(starting);
+  const [savedDetails, setSavedDetails] = useState<Details | undefined>(initialDetails);
+  const detailsEdited = useRef(false);
   const { cart, setQty, quote } = useCart();
   const [reference, setReference] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
+
+  // Profile lookup must never hold up the booking screen. Fetch it after the
+  // first render, and do not overwrite anything if the customer has started typing.
+  useEffect(() => {
+    if (initialDetails) return;
+    const controller = new AbortController();
+
+    fetch("/api/account/profile", { cache: "no-store", signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) return null;
+        return response.json();
+      })
+      .then((data) => {
+        if (!data || data.kind !== "ok" || !data.profile) return;
+        const loaded: Details = {
+          name: typeof data.profile.name === "string" ? data.profile.name : data.name || "",
+          phone: typeof data.profile.phone === "string" ? data.profile.phone : "",
+          address: typeof data.profile.address === "string" ? data.profile.address : "",
+          pin: typeof data.profile.pin === "string" ? data.profile.pin : "",
+          note: "",
+        };
+        setSavedDetails(loaded);
+        if (!detailsEdited.current) setDetails(loaded);
+      })
+      .catch(() => {
+        // Guests and temporary profile/database failures can still book normally.
+      });
+
+    return () => controller.abort();
+  }, [initialDetails]);
+
+  function updateDetails(next: Details) {
+    detailsEdited.current = true;
+    setDetails(next);
+  }
 
   /**
    * Save first. WhatsApp opens and the confirmation shows only after the save succeeds.
@@ -67,7 +104,8 @@ export function BookingFlow({ initialDetails }: { initialDetails?: Details } = {
   function startNewBooking() {
     Object.keys(cart).forEach((id) => setQty(id, 0));
     setPickupDate(null);
-    setDetails(starting);
+    detailsEdited.current = false;
+    setDetails(savedDetails ?? starting);
     setReference(null);
     setSendError(null);
     setStep(0);
@@ -102,7 +140,7 @@ export function BookingFlow({ initialDetails }: { initialDetails?: Details } = {
         {step === 2 && (
           <DetailsStep
             value={details}
-            onChange={setDetails}
+            onChange={updateDetails}
             onBack={() => setStep(1)}
             onNext={() => setStep(3)}
           />
