@@ -30,7 +30,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ kind: "invalid" }, { status: 422, headers: noStore });
   }
 
-  const result = await saveManagedServiceCatalog(settings);
+  const result = await saveManagedServiceCatalog(settings, guard.user.email);
   const status = result.kind === "ok" ? 200 : result.kind === "not-connected" ? 503 : 500;
   return NextResponse.json(result, { status, headers: noStore });
 }
