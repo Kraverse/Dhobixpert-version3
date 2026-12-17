@@ -18,7 +18,7 @@ export function checkFirebaseProject(input: {
   if (!projectId || !serviceAccountProjectId) return { ok: false, reason: "missing-project" };
   if (projectId !== serviceAccountProjectId) return { ok: false, reason: "project-mismatch" };
   if (input.vercelEnv !== "production" && projectId === PRODUCTION_FIREBASE_PROJECT_ID) {
-    return { ok: false, reason: "preview-production-project" };
+    return { ok: false, reason: "non-production-production-project" };
   }
   if (input.vercelEnv === "production" && projectId !== PRODUCTION_FIREBASE_PROJECT_ID) {
     return { ok: false, reason: "production-project-mismatch" };
@@ -26,7 +26,7 @@ export function checkFirebaseProject(input: {
   return { ok: true, projectId };
 }
 
-/** Client-side booking writes must also refuse the production project on Preview. */
+/** Client-side booking writes must also refuse the production project outside Production. */
 export function isBrowserFirebaseProjectAllowed(input: {
   vercelEnv?: string;
   publicProjectId?: string;
