@@ -1,5 +1,5 @@
 import "server-only";
-import { ADMIN_EMAILS, SESSION_COOKIE_NAME, isAllowlistedAdmin, readCookie } from "./auth-policy";
+import { ADMIN_EMAILS, SESSION_COOKIE_NAME, isAllowlistedAdmin, isAllowlistedOwner, readCookie } from "./auth-policy";
 import { verifySupabaseAccessToken } from "./supabase-jwt";
 
 export const ACCESS_COOKIE = "dx_sb_access";
@@ -14,6 +14,7 @@ export type SessionUser = {
   name: string | null;
   picture: string | null;
   isAdmin: boolean;
+  isOwner: boolean;
 };
 
 function config() {
@@ -51,6 +52,7 @@ async function requestUser(accessToken: string): Promise<SessionUser | null> {
         name: verified.name,
         picture: verified.picture,
         isAdmin: isAllowlistedAdmin(verified.email, true),
+        isOwner: isAllowlistedOwner(verified.email, true),
       };
     }
   } else if (algorithm && algorithm !== "HS256") {
@@ -74,6 +76,7 @@ async function requestUser(accessToken: string): Promise<SessionUser | null> {
     name: typeof meta.full_name === "string" ? meta.full_name : typeof meta.name === "string" ? meta.name : null,
     picture: typeof meta.avatar_url === "string" ? meta.avatar_url : null,
     isAdmin: isAllowlistedAdmin(email, true),
+    isOwner: isAllowlistedOwner(email, true),
   };
 }
 
