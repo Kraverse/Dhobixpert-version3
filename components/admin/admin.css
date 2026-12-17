@@ -1,5 +1,56 @@
 /* Admin dashboard. Uses the site's brand tokens from app/globals.css (orange, navy, soft). */
 .admin-shell { min-height: 100vh; background: var(--soft); }
+
+/* Sidebar shell (matches the DhobiXpert admin dashboard reference). */
+.admin-shell-v2 { min-height: 100vh; background: var(--soft); display: flex; }
+.admin-sidebar {
+  width: 236px; flex: none; background: var(--white); border-right: 1px solid var(--line);
+  display: flex; flex-direction: column; min-height: 100vh; position: sticky; top: 0;
+}
+.admin-brand { display: flex; align-items: center; gap: 10px; padding: 18px 16px; }
+.admin-brand-badge { background: var(--orange); color: var(--white); font-weight: 800; font-size: 13px; border-radius: 8px; padding: 6px 8px; }
+.admin-brand-name { font-weight: 800; color: var(--navy); letter-spacing: 0.02em; }
+.admin-sidenav { display: flex; flex-direction: column; gap: 2px; padding: 6px 10px; flex: 1; }
+.admin-sidenav a, .admin-sidenav span {
+  display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px;
+  font-size: 14px; color: var(--ink); text-decoration: none;
+}
+.admin-sidenav a:hover { background: var(--tint); }
+.admin-sidenav a[aria-current="page"] { background: var(--navy); color: var(--white); font-weight: 600; }
+.admin-sidenav span { color: var(--muted); cursor: default; }
+.admin-nav-icon { width: 18px; text-align: center; font-size: 14px; }
+.admin-sidenav-foot { margin: 10px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; text-align: center; font-size: 13px; color: var(--navy); text-decoration: none; }
+.admin-main { flex: 1; min-width: 0; }
+.admin-topbar { background: var(--white); border-bottom: 1px solid var(--line); padding: 12px 20px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.admin-search { flex: 1; min-width: 180px; max-width: 420px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); font: inherit; }
+.admin-topbar-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; flex-wrap: wrap; }
+.admin-btn-orange { background: var(--orange); border-color: var(--orange); color: var(--white); border-radius: 8px; padding: 8px 14px; font-weight: 600; font-size: 14px; text-decoration: none; }
+.admin-avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--navy); color: var(--white); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; }
+@media (max-width: 860px) {
+  .admin-shell-v2 { flex-direction: column; }
+  .admin-sidebar { width: 100%; position: static; min-height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .admin-sidenav { flex-direction: row; flex-wrap: wrap; }
+  .admin-sidenav-foot { display: none; }
+}
+
+/* Dashboard overview (home) widgets, matching the reference dashboard layout. */
+.dash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin: 16px 0; }
+.dash-card { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 16px; }
+.dash-card .label { font-size: 13px; color: var(--muted); }
+.dash-card .value { font-size: 28px; font-weight: 800; color: var(--navy); margin: 4px 0 2px; }
+.dash-card .sub { font-size: 12px; color: var(--muted); }
+.dash-row { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; align-items: start; margin-bottom: 14px; }
+.dash-panel { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 16px; }
+.dash-panel h2 { margin: 0 0 10px; font-size: 1rem; color: var(--navy); }
+.dash-route-item { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.dash-route-item:last-child { border-bottom: none; }
+.dash-route-time { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.dash-pipeline { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; }
+.dash-pipeline-cell { background: var(--tint); border-radius: var(--radius); padding: 10px 12px; text-align: center; }
+.dash-pipeline-cell .n { font-size: 20px; font-weight: 800; color: var(--navy); }
+.dash-pipeline-cell .l { font-size: 12px; color: var(--muted); }
+.dash-link { font-size: 13px; font-weight: 600; color: var(--orange); text-decoration: none; }
+@media (max-width: 860px) { .dash-row { grid-template-columns: 1fr; } }
 .admin-top { background: var(--navy); color: var(--white); padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .admin-top strong { font-size: 18px; }
 .admin-top .who { font-size: 13px; opacity: 0.85; }
