@@ -11,7 +11,7 @@ export const ADMIN_SECTIONS = [
   { id: "customers", label: "Customers", href: "/admin/customers", built: true, icon: "users" },
   { id: "services", label: "Services & Pricing", href: "/admin/services", built: false, icon: "tag" },
   { id: "analytics", label: "Analytics", href: "/admin/analytics", built: true, icon: "chart" },
-  { id: "payments", label: "Payments", href: "/admin/payments", built: false, icon: "card" },
+  { id: "payments", label: "Payments", href: "/admin/payments", built: true, icon: "card" },
   { id: "support", label: "Support", href: "/admin/support", built: false, icon: "chat" },
   { id: "settings", label: "Settings", href: "/admin/settings", built: false, icon: "gear" },
 ] as const;
