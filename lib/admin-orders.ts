@@ -42,7 +42,7 @@ export type StatusUpdateResult =
 /**
  * Moves one booking one stage forward. Runs in a transaction, so the stored stage is checked
  * and changed together. Callers must check the admin session and origin first.
- * Only `status` and `statusUpdatedAt` are written; customer details are never changed.
+ * Only workflow fields and a payment-override audit entry are written; customer details are never changed.
  */
 export async function advanceOrderStatus(reference: string, from: string, to: string, paymentOverride?: { reason: string; approvedBy: string }): Promise<StatusUpdateResult> {
   let db: Awaited<ReturnType<typeof getAdminDb>>;
