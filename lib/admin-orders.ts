@@ -1,7 +1,7 @@
 import "server-only";
 import { BOOKINGS_COLLECTION } from "./bookings-db";
 import { getAdminDb } from "./firebase-admin";
-import { decideStatusChange, toAdminOrder, type AdminOrder } from "./admin-orders-core";
+import { decideStatusChange, matchesOrderText, parseOrderQuery, toAdminOrder, type AdminOrder } from "./admin-orders-core";
 
 /**
  * Reads bookings for the admin dashboard with the Firebase Admin SDK (server only).
@@ -117,6 +117,56 @@ export async function listOrdersSince(since: Date, limit: number): Promise<Order
     return { kind: "ok", orders, truncated };
   } catch (err) {
     console.error("Admin analytics read failed", err);
+    return { kind: "failed" };
+  }
+}
+
+/** Newest bookings scanned for name and partial-phone searches. Older bookings are reached by reference or full phone. */
+export const SEARCH_SCAN_LIMIT = 500;
+
+export type OrderSearchResult =
+  | { kind: "ok"; orders: AdminOrder[]; truncated: boolean }
+  | { kind: "not-connected" }
+  | { kind: "failed" };
+
+/**
+ * Searches bookings for the admin orders page. Callers must check the admin session first.
+ * Reference and full-phone queries are exact database lookups, so they reach any booking.
+ * Name and partial-phone queries scan only the newest SEARCH_SCAN_LIMIT bookings; `truncated`
+ * is true when that scan was full, so older matches may be missing.
+ */
+export async function searchOrders(raw: string, limit = 100): Promise<OrderSearchResult> {
+  const query = parseOrderQuery(raw);
+  if (query.kind === "empty") {
+    const recent = await listRecentOrders(limit);
+    return recent.kind === "ok" ? { kind: "ok", orders: recent.orders, truncated: false } : recent;
+  }
+  try {
+    const db = await getAdminDb();
+    if (!db) return { kind: "not-connected" };
+    const collection = db.collection(BOOKINGS_COLLECTION);
+    const toOrder = (doc: FirebaseFirestore.QueryDocumentSnapshot | FirebaseFirestore.DocumentSnapshot) => {
+      const data = doc.data() ?? {};
+      const created = data.createdAt?.toDate?.() as Date | undefined;
+      return toAdminOrder(doc.id, data, created ?? null);
+    };
+    const byNewest = (a: AdminOrder, b: AdminOrder) => (b.createdAt ?? "").localeCompare(a.createdAt ?? "");
+
+    if (query.kind === "reference") {
+      const snap = await collection.doc(query.reference).get();
+      return { kind: "ok", orders: snap.exists ? [toOrder(snap)] : [], truncated: false };
+    }
+    if (query.kind === "phone") {
+      // Equality on one field only, so no composite index is needed. Sorted here instead.
+      const snap = await collection.where("customer.phone", "==", query.phone).limit(limit + 1).get();
+      const orders = snap.docs.map(toOrder).sort(byNewest);
+      return { kind: "ok", orders: orders.slice(0, limit), truncated: snap.docs.length > limit };
+    }
+    const snap = await collection.orderBy("createdAt", "desc").limit(SEARCH_SCAN_LIMIT).get();
+    const orders = snap.docs.map(toOrder).filter((o) => matchesOrderText(o, query)).slice(0, limit);
+    return { kind: "ok", orders, truncated: snap.docs.length >= SEARCH_SCAN_LIMIT };
+  } catch (err) {
+    console.error("Admin order search failed", err);
     return { kind: "failed" };
   }
 }
