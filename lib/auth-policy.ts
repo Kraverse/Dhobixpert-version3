@@ -1,17 +1,18 @@
 /**
  * Pure login and session rules. No Firebase or Next.js imports, so these are unit-tested.
- * Admin status is always derived on the server from the verified Google email.
- * Nothing in the browser can grant admin access.
+ * Admin and owner status are always derived on the server from a verified Google email.
+ * Nothing in the browser can grant either role.
  */
 
-/** Only this verified Google account may use the admin area. */
+/** Accounts allowed to enter the admin area. */
 export const ADMIN_EMAILS: readonly string[] = ["katkekartik07@gmail.com"];
+
+/** Owners have the additional permission to approve audited delivery overrides. */
+export const OWNER_EMAILS: readonly string[] = ["katkekartik07@gmail.com"];
 
 export const SESSION_COOKIE_NAME = "dx_session";
 
-/** Customer sessions last 5 days. Firebase allows at most 14 days for session cookies. */
 export const CUSTOMER_SESSION_MS = 5 * 24 * 60 * 60 * 1000;
-/** Admin sessions last 12 hours, so a forgotten admin login ends the same day. */
 export const ADMIN_SESSION_MS = 12 * 60 * 60 * 1000;
 
 export type Portal = "customer" | "admin";
@@ -20,16 +21,27 @@ export function parsePortal(value: unknown): Portal {
   return value === "admin" ? "admin" : "customer";
 }
 
-export function isAllowlistedAdmin(email: string | null | undefined, emailVerified: boolean | undefined): boolean {
+function isAllowlistedEmail(
+  email: string | null | undefined,
+  emailVerified: boolean | undefined,
+  allowlist: readonly string[],
+): boolean {
   if (emailVerified !== true || !email) return false;
-  return ADMIN_EMAILS.includes(email.trim().toLowerCase());
+  return allowlist.includes(email.trim().toLowerCase());
+}
+
+export function isAllowlistedAdmin(email: string | null | undefined, emailVerified: boolean | undefined): boolean {
+  return isAllowlistedEmail(email, emailVerified, ADMIN_EMAILS);
+}
+
+export function isAllowlistedOwner(email: string | null | undefined, emailVerified: boolean | undefined): boolean {
+  return isAllowlistedEmail(email, emailVerified, OWNER_EMAILS);
 }
 
 export type LoginDecision =
   | { ok: true; isAdmin: boolean }
   | { ok: false; reason: "unverified-email" | "not-admin" };
 
-/** Decides whether a verified Google identity may start a session on this portal. */
 export function decideLogin(
   portal: Portal,
   claims: { email?: string | null; emailVerified?: boolean },
@@ -44,7 +56,6 @@ export function sessionMaxAgeMs(isAdmin: boolean): number {
   return isAdmin ? ADMIN_SESSION_MS : CUSTOMER_SESSION_MS;
 }
 
-/** HttpOnly so scripts cannot read it, SameSite=Lax to block cross-site posts, Secure in production. */
 export function sessionCookieOptions(maxAgeMs: number, secure: boolean) {
   return {
     httpOnly: true,
@@ -55,7 +66,6 @@ export function sessionCookieOptions(maxAgeMs: number, secure: boolean) {
   };
 }
 
-/** State-changing session calls must come from this same site. A missing Origin is refused. */
 export function isSameOrigin(request: Request): boolean {
   const origin = request.headers.get("origin");
   if (!origin) return false;
