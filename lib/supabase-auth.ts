@@ -38,7 +38,8 @@ async function requestUser(accessToken: string): Promise<SessionUser | null> {
     const header = accessToken.split(".")[0];
     algorithm = JSON.parse(Buffer.from(header, "base64url").toString("utf8")).alg ?? "";
   } catch {
-    return null;
+    // Let Supabase Auth reject malformed or legacy opaque test/session tokens.
+    algorithm = "";
   }
 
   if (algorithm === "ES256") {
@@ -52,7 +53,7 @@ async function requestUser(accessToken: string): Promise<SessionUser | null> {
         isAdmin: isAllowlistedAdmin(verified.email, true),
       };
     }
-  } else if (algorithm !== "HS256") {
+  } else if (algorithm && algorithm !== "HS256") {
     return null;
   }
   const response = await fetch(`${url}/auth/v1/user`, {
