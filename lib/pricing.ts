@@ -1,4 +1,4 @@
-import { SERVICES } from "./services";
+import { SERVICES, type Service } from "./services";
 import { SITE } from "./site";
 
 /** Chosen quantity per service id. */
@@ -7,8 +7,8 @@ export type Cart = Record<string, number>;
 export const formatRupees = (amount: number) =>
   "₹" + amount.toLocaleString("en-IN", { maximumFractionDigits: 2 });
 
-export function buildQuote(cart: Cart, deliveryFee: number = SITE.deliveryFee) {
-  const lines = SERVICES.filter((s) => (cart[s.id] ?? 0) > 0).map((s) => ({
+export function buildQuote(cart: Cart, deliveryFee: number = SITE.deliveryFee, services: readonly Service[] = SERVICES) {
+  const lines = services.filter((s) => (cart[s.id] ?? 0) > 0).map((s) => ({
     id: s.id,
     name: s.name,
     unit: s.unit,
