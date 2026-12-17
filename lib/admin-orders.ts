@@ -35,6 +35,7 @@ export type StatusUpdateResult =
   | { kind: "not-found" }
   | { kind: "conflict"; current: string }
   | { kind: "invalid" }
+  | { kind: "payment-required"; due: number }
   | { kind: "not-connected" }
   | { kind: "failed" };
 
@@ -60,6 +61,16 @@ export async function advanceOrderStatus(reference: string, from: string, to: st
       const decision = decideStatusChange(snap.data()?.status, from, to);
       if (decision.kind === "invalid") return { kind: "invalid" };
       if (decision.kind === "conflict") return { kind: "conflict", current: decision.current };
+      if (to === "delivered") {
+        const payments = await tx.get(ref.collection("payments"));
+        const paid = payments.docs.reduce((sum, payment) => {
+          const amount = payment.data().amount;
+          return sum + (typeof amount === "number" && Number.isFinite(amount) ? amount : 0);
+        }, 0);
+        const total = snap.data()?.total;
+        const due = Math.max(0, (typeof total === "number" ? total : 0) - paid);
+        if (due > 0) return { kind: "payment-required", due };
+      }
       tx.update(ref, { status: to, statusUpdatedAt: new Date() });
       return { kind: "ok", status: to };
     });
