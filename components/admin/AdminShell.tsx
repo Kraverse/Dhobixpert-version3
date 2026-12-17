@@ -9,7 +9,7 @@ export const ADMIN_SECTIONS = [
   { id: "pickups", label: "Pickup & Delivery", href: "/admin/pickups", built: true, icon: "truck" },
   { id: "processing", label: "Processing", href: "/admin/processing", built: true, icon: "layers" },
   { id: "customers", label: "Customers", href: "/admin/customers", built: true, icon: "users" },
-  { id: "services", label: "Services & Pricing", href: "/admin/services", built: false, icon: "tag" },
+  { id: "services", label: "Services & Pricing", href: "/admin/services", built: true, icon: "tag" },
   { id: "analytics", label: "Analytics", href: "/admin/analytics", built: true, icon: "chart" },
   { id: "payments", label: "Payments", href: "/admin/payments", built: true, icon: "card" },
   { id: "support", label: "Support", href: "/admin/support", built: false, icon: "chat" },
