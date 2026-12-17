@@ -1,5 +1,6 @@
 import "server-only";
 import { ADMIN_EMAILS, SESSION_COOKIE_NAME, isAllowlistedAdmin, readCookie } from "./auth-policy";
+import { verifySupabaseAccessToken } from "./supabase-jwt";
 
 export const ACCESS_COOKIE = "dx_sb_access";
 export const REFRESH_COOKIE = "dx_sb_refresh";
@@ -29,6 +30,31 @@ export function authCookieOptions(maxAge: number, secure = process.env.NODE_ENV 
 
 async function requestUser(accessToken: string): Promise<SessionUser | null> {
   const { url, key } = config();
+
+  // Verify current ES256 tokens locally to avoid a network round-trip to Auth.
+  // Fall back to Auth for legacy HS256 tokens and temporary JWKS failures.
+  let algorithm = "";
+  try {
+    const header = accessToken.split(".")[0];
+    algorithm = JSON.parse(Buffer.from(header, "base64url").toString("utf8")).alg ?? "";
+  } catch {
+    return null;
+  }
+
+  if (algorithm === "ES256") {
+    const verified = await verifySupabaseAccessToken(accessToken, url);
+    if (verified) {
+      return {
+        uid: verified.uid,
+        email: verified.email,
+        name: verified.name,
+        picture: verified.picture,
+        isAdmin: isAllowlistedAdmin(verified.email, true),
+      };
+    }
+  } else if (algorithm !== "HS256") {
+    return null;
+  }
   const response = await fetch(`${url}/auth/v1/user`, {
     headers: { apikey: key, Authorization: `Bearer ${accessToken}` },
     cache: "no-store",
