@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { NextResponse } from "next/server";
@@ -6,15 +7,16 @@ import { ACCESS_COOKIE, userFromCookieHeader, type SessionUser } from "./supabas
 
 const noStore = { "Cache-Control": "no-store" };
 
-export async function userFromRequest(request: Request): Promise<SessionUser | null> {
-  return userFromCookieHeader(request.headers.get("cookie"));
-}
-
-export async function currentPageUser(): Promise<SessionUser | null> {
+/** Share the verified page session within one server render (layout + page). */
+export const currentPageUser = cache(async (): Promise<SessionUser | null> => {
   const jar = await cookies();
   const access = jar.get(ACCESS_COOKIE)?.value;
   if (!access) return null;
   return userFromCookieHeader(`${ACCESS_COOKIE}=${encodeURIComponent(access)}`);
+});
+
+export async function userFromRequest(request: Request): Promise<SessionUser | null> {
+  return userFromCookieHeader(request.headers.get("cookie"));
 }
 
 export async function requireAdminPage(): Promise<SessionUser> {

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import "./admin.css";
 
@@ -37,10 +38,10 @@ export function AdminShell({ email, current, children }: { email: string; curren
         <nav className="admin-sidenav" aria-label="Admin sections">
           {ADMIN_SECTIONS.map((s) =>
             s.built ? (
-              <a key={s.id} href={s.href} aria-current={current === s.id ? "page" : undefined}>
+              <Link key={s.id} href={s.href} aria-current={current === s.id ? "page" : undefined}>
                 <NavIcon id={s.icon} />
                 {s.label}
-              </a>
+              </Link>
             ) : (
               <span key={s.id} title="Coming in a later stage">
                 <NavIcon id={s.icon} />
@@ -55,7 +56,7 @@ export function AdminShell({ email, current, children }: { email: string; curren
         <header className="admin-topbar">
           <input className="admin-search" type="search" placeholder="Search order ID or customer" aria-label="Search" />
           <div className="admin-topbar-actions">
-            <a className="admin-btn admin-btn-orange" href="/admin/orders">+ New order</a>
+            <Link className="admin-btn admin-btn-orange" href="/admin/orders">+ New order</Link>
             <span className="who">{email}</span>
             <span className="admin-avatar">{initial}</span>
             <LogoutButton />
