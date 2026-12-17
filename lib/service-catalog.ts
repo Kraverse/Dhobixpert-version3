@@ -34,14 +34,16 @@ export async function getPublicServiceCatalog(): Promise<ManagedService[]> {
   }
 }
 
-export async function saveManagedServiceCatalog(settings: Record<string, ServiceSetting>) {
+export async function saveManagedServiceCatalog(settings: Record<string, ServiceSetting>, updatedBy: string) {
   const db = await getAdminDb();
   if (!db) return { kind: "not-connected" as const };
   try {
-    await db.collection(CONFIG_COLLECTION).doc(CONFIG_DOCUMENT).set({
-      services: settings,
-      updatedAt: new Date(),
-    }, { merge: true });
+    const configRef = db.collection(CONFIG_COLLECTION).doc(CONFIG_DOCUMENT);
+    const batch = db.batch();
+    const now = new Date();
+    batch.set(configRef, { services: settings, updatedAt: now, updatedBy }, { merge: true });
+    batch.create(configRef.collection("history").doc(), { services: settings, updatedAt: now, updatedBy });
+    await batch.commit();
     return { kind: "ok" as const };
   } catch (error) {
     console.error("Service catalogue save failed", error);
