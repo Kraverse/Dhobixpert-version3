@@ -228,3 +228,39 @@ export function windowStartDay(today: string, days: number): string {
 
 /** Upper bound on bookings read for analytics. Totals above this are flagged as incomplete. */
 export const ANALYTICS_ROW_LIMIT = 2000;
+
+/** Booking references look like DX-261215-K7M2 (see firestore.rules). */
+const REFERENCE_PATTERN = /^DX-\d{6}-[A-Z2-9]{4}$/;
+
+/** Longest search text accepted. Longer input is cut, never rejected with an error. */
+export const MAX_ORDER_QUERY_LENGTH = 100;
+
+export type OrderQuery =
+  | { kind: "empty" }
+  | { kind: "reference"; reference: string }
+  | { kind: "phone"; phone: string }
+  | { kind: "text"; text: string; digits: string };
+
+/**
+ * Reads what the admin typed in the orders search box.
+ * - A full booking reference (any case) is an exact reference lookup.
+ * - Phone-like input with 10 or more digits is an exact phone lookup, using the last 10 digits,
+ *   which is how bookings store the number.
+ * - Anything else is a text search: case-insensitive name match, plus digits matched inside the stored phone.
+ */
+export function parseOrderQuery(raw: string): OrderQuery {
+  const q = raw.trim().slice(0, MAX_ORDER_QUERY_LENGTH).trim();
+  if (!q) return { kind: "empty" };
+  const upper = q.toUpperCase();
+  if (REFERENCE_PATTERN.test(upper)) return { kind: "reference", reference: upper };
+  const digits = q.replace(/\D/g, "");
+  const phoneLike = /^\+?[\d\s()-]+$/.test(q);
+  if (phoneLike && digits.length >= 10) return { kind: "phone", phone: digits.slice(-10) };
+  return { kind: "text", text: q.toLowerCase(), digits };
+}
+
+/** Whether a loaded order matches a text query. Reference and phone queries are answered by the database. */
+export function matchesOrderText(order: AdminOrder, query: { text: string; digits: string }): boolean {
+  if (query.text && order.customer.name.toLowerCase().includes(query.text)) return true;
+  return query.digits.length > 0 && order.customer.phone.includes(query.digits);
+}

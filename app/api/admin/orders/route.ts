@@ -1,15 +1,20 @@
 import { NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/session";
-import { listRecentOrders } from "@/lib/admin-orders";
+import { listRecentOrders, searchOrders } from "@/lib/admin-orders";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** GET: recent bookings for the admin dashboard. Admin session required (401 / 403 otherwise). */
+/**
+ * GET: bookings for the admin dashboard. Admin session required (401 / 403 otherwise).
+ * Optional `?q=` searches by booking reference, customer name, or phone number.
+ * Without `q` the response is the latest bookings, as before.
+ */
 export async function GET(request: Request) {
   const guard = await requireAdminApi(request);
   if (!guard.ok) return guard.response;
-  const result = await listRecentOrders();
+  const q = new URL(request.url).searchParams.get("q");
+  const result = q !== null && q.trim() !== "" ? await searchOrders(q) : await listRecentOrders();
   const status = result.kind === "ok" ? 200 : result.kind === "not-connected" ? 503 : 500;
   return NextResponse.json(result, { status, headers: { "Cache-Control": "no-store" } });
 }
