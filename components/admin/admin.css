@@ -108,3 +108,7 @@
 .payment-entry-form input, .payment-entry-form select { width: 100%; min-width: 0; padding: 8px 9px; border: 1px solid var(--line); border-radius: 7px; background: var(--white); color: var(--ink); font: inherit; font-size: 13px; }
 .payment-entry-form .admin-btn { min-height: 36px; }
 @media (max-width: 600px) { .payment-order-heading { flex-direction: column; } .payment-totals { gap: 14px; } }
+
+.delivery-override-form { display: grid; gap: 6px; width: min(100%, 300px); margin-top: 6px; }
+.delivery-override-form label { color: var(--muted); font-size: 12px; font-weight: 600; }
+.delivery-override-form input { width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 7px; font: inherit; font-size: 12px; }
