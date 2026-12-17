@@ -97,3 +97,14 @@
 .admin-section { margin-top: 28px; }
 .admin-section h2 { font-size: 1.05rem; margin: 0 0 8px; }
 @media (max-width: 640px) { .admin-bar-row { grid-template-columns: 76px 1fr 84px; } }
+
+
+/* Admin payment ledger */
+.payment-order-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.payment-totals { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 12px; font-size: 13px; color: var(--muted); }
+.payment-totals strong { display: block; color: var(--navy); font-size: 18px; margin-top: 3px; }
+.payment-entry-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: end; }
+.payment-entry-form label { display: grid; gap: 5px; color: var(--muted); font-size: 12px; font-weight: 600; }
+.payment-entry-form input, .payment-entry-form select { width: 100%; min-width: 0; padding: 8px 9px; border: 1px solid var(--line); border-radius: 7px; background: var(--white); color: var(--ink); font: inherit; font-size: 13px; }
+.payment-entry-form .admin-btn { min-height: 36px; }
+@media (max-width: 600px) { .payment-order-heading { flex-direction: column; } .payment-totals { gap: 14px; } }
