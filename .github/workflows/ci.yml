@@ -10,6 +10,7 @@ on:
       - security/phase-2-rate-limits
       - security/phase-3-headers-audit
       - security/phase-4-vitest-upgrade
+      - performance/phase-5-frontend
 
 permissions:
   contents: read
