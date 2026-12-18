@@ -57,7 +57,7 @@ export function calculateAmountDue(total: unknown, paidAmounts: readonly unknown
     ? Math.round(value * 100)
     : 0;
   const totalPaise = paise(total);
-  const paidPaise = paidAmounts.reduce((sum, amount) => sum + paise(amount), 0);
+  const paidPaise = paidAmounts.reduce<number>((sum, amount) => sum + paise(amount), 0);
   return Math.max(0, totalPaise - paidPaise) / 100;
 }
 
