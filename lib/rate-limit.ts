@@ -88,3 +88,20 @@ export async function checkRateLimit(
     return { kind: "unavailable" };
   }
 }
+
+/** Standard no-store response. Fail closed if the limiter store is unavailable. */
+export async function rateLimitResponse(request: Request, options: RateLimitOptions) {
+  const result = await checkRateLimit(request, options);
+  if (result.kind === "allowed") return null;
+  const { NextResponse } = await import("next/server");
+  if (result.kind === "limited") {
+    return NextResponse.json(
+      { kind: "rate-limited", error: "Too many requests. Please try again shortly." },
+      { status: 429, headers: { "Cache-Control": "no-store", "Retry-After": String(result.retryAfterSeconds) } },
+    );
+  }
+  return NextResponse.json(
+    { kind: "temporarily-unavailable", error: "This service is temporarily unavailable. Please try again shortly." },
+    { status: 503, headers: { "Cache-Control": "no-store", "Retry-After": "30" } },
+  );
+}
