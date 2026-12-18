@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fromPaise, toPaise } from "@/lib/admin-payments";
+import { fromPaise, isValidPaymentRequestId, toPaise } from "@/lib/admin-payments";
 
 describe("payment amount precision", () => {
   it("converts fractional rupee totals to integer paise", () => {
@@ -12,5 +12,17 @@ describe("payment amount precision", () => {
     expect(toPaise(-1)).toBeNull();
     expect(toPaise(100001)).toBeNull();
     expect(toPaise(Number.NaN)).toBeNull();
+  });
+});
+
+describe("payment idempotency request keys", () => {
+  it("accepts UUID v4 keys", () => {
+    expect(isValidPaymentRequestId("d9428888-122b-4a3e-9b7d-5a2e8f8b8a11")).toBe(true);
+  });
+  it("rejects missing, malformed, and non-v4 keys", () => {
+    expect(isValidPaymentRequestId(undefined)).toBe(false);
+    expect(isValidPaymentRequestId("payment-123")).toBe(false);
+    expect(isValidPaymentRequestId("d9428888-122b-1a3e-9b7d-5a2e8f8b8a11")).toBe(false);
+    expect(isValidPaymentRequestId("d9428888-122b-4a3e-7b7d-5a2e8f8b8a11")).toBe(false);
   });
 });
