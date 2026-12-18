@@ -5,6 +5,7 @@ on:
     branches: [main, security/phase-7-payload-limits, security/phase-8-firestore-lockdown, security/phase-9-customer-privacy]
   push:
     branches:
+      - main
       - fix/es256-session-verification
       - security/phase-1-server-booking
       - security/phase-2-rate-limits
