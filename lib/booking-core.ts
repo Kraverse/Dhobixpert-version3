@@ -40,7 +40,7 @@ export function validateBookingInput(raw: unknown, services: readonly ManagedSer
     cart[id] = rawQuantity;
   }
 
-  if (typeof raw.pickupDate !== "string" || !/^20\\d{2}-\\d{2}-\\d{2}$/.test(raw.pickupDate)
+  if (typeof raw.pickupDate !== "string" || !/^20\d{2}-\d{2}-\d{2}$/.test(raw.pickupDate)
     || !upcomingPickupDays(now).some((day) => day.iso === raw.pickupDate)) return { ok: false, reason: "invalid-pickup-date" };
 
   if (!isRecord(raw.customer) || !hasOnlyKeys(raw.customer, ["name", "phone", "address", "pin", "note"])) return { ok: false, reason: "invalid-customer" };
@@ -51,7 +51,7 @@ export function validateBookingInput(raw: unknown, services: readonly ManagedSer
   const cleanAddress = (address as string).trim();
   const cleanPin = (pin as string).trim();
   const cleanNote = (note as string).trim();
-  if (cleanName.length < 2 || cleanName.length > 80 || !/^[6-9]\\d{9}$/.test(cleanPhone)
+  if (cleanName.length < 2 || cleanName.length > 80 || !/^[6-9]\d{9}$/.test(cleanPhone)
     || cleanAddress.length < 10 || cleanAddress.length > 300 || !SITE.pinCodes.includes(cleanPin) || cleanNote.length > 300) {
     return { ok: false, reason: "invalid-customer" };
   }
