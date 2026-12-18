@@ -1,0 +1,85 @@
+import { NextResponse } from "next/server";
+import { FieldValue } from "firebase-admin/firestore";
+import { isSameOrigin } from "@/lib/auth-policy";
+import { validateBookingInput } from "@/lib/booking-core";
+import { BOOKINGS_COLLECTION, type BookingRecord } from "@/lib/bookings-schema";
+import { makeSecureReference } from "@/lib/booking-reference-server";
+import { getAdminDb } from "@/lib/firebase-admin";
+import { getManagedServiceCatalog } from "@/lib/service-catalog";
+import { SITE } from "@/lib/site";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+const noStore = { "Cache-Control": "no-store" };
+
+/** Creates a booking using only server-authoritative service rates and business settings. */
+export async function POST(request: Request) {
+  if (!isSameOrigin(request)) {
+    return NextResponse.json({ kind: "forbidden" }, { status: 403, headers: noStore });
+  }
+  if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) {
+    return NextResponse.json({ kind: "invalid-content-type" }, { status: 415, headers: noStore });
+  }
+
+  let raw: unknown;
+  try {
+    const text = await request.text();
+    if (new TextEncoder().encode(text).byteLength > 16_384) {
+      return NextResponse.json({ kind: "too-large" }, { status: 413, headers: noStore });
+    }
+    raw = JSON.parse(text);
+  } catch {
+    return NextResponse.json({ kind: "invalid-body" }, { status: 400, headers: noStore });
+  }
+
+  const catalogue = await getManagedServiceCatalog();
+  if (catalogue.kind !== "ok") {
+    return NextResponse.json({ kind: "catalogue-unavailable" }, { status: 503, headers: noStore });
+  }
+  const checked = validateBookingInput(raw, catalogue.services);
+  if (!checked.ok) {
+    return NextResponse.json({ kind: checked.reason }, { status: 422, headers: noStore });
+  }
+
+  const body = raw as Record<string, unknown>;
+  const quote = checked.value.quote;
+  const displayedTotal = body.displayedTotal;
+  const confirmTotal = body.confirmTotal;
+  if (displayedTotal !== quote.total && confirmTotal !== quote.total) {
+    return NextResponse.json({ kind: "price-confirmation-required", quote }, { status: 409, headers: noStore });
+  }
+
+  const db = await getAdminDb();
+  if (!db) return NextResponse.json({ kind: "database-unavailable" }, { status: 503, headers: noStore });
+
+  const record: Omit<BookingRecord, "reference"> = {
+    status: "booked",
+    pickupDate: checked.value.pickupDate,
+    pickupWindow: SITE.pickupWindow,
+    lines: quote.lines.map(({ id, name, unit, rate, qty, total }) => ({ id, name, unit, rate, qty, total })),
+    subtotal: quote.subtotal,
+    deliveryFee: quote.deliveryFee,
+    total: quote.total,
+    customer: checked.value.customer,
+  };
+
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const reference = makeSecureReference();
+    try {
+      await db.collection(BOOKINGS_COLLECTION).doc(reference).create({
+        reference,
+        ...record,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+      return NextResponse.json({
+        kind: "ok", reference, quote, pickupDate: checked.value.pickupDate, pickupWindow: SITE.pickupWindow,
+      }, { headers: noStore });
+    } catch (error) {
+      const code = (error as { code?: unknown })?.code;
+      if (code === 6 || code === "already-exists") continue;
+      console.error("Booking creation failed", code ?? "unknown-error");
+      return NextResponse.json({ kind: "save-failed" }, { status: 500, headers: noStore });
+    }
+  }
+  return NextResponse.json({ kind: "reference-generation-failed" }, { status: 503, headers: noStore });
+}
