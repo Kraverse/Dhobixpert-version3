@@ -14,7 +14,7 @@ export default async function ServicesPage() {
   return (
     <AdminShell email={user.email} current="services">
       <h1>Services & Pricing</h1>
-      <p className="admin-small">Manage the fixed-price services shown on the customer website and booking form.</p>
+      <p className="admin-small">Manage the services, prices and availability shown on the customer website and booking form.</p>
       {result.kind !== "ok" ? (
         <div className="admin-notice" role="status" style={{ marginTop: 16 }}>
           {result.kind === "not-connected"

@@ -5,10 +5,10 @@
  */
 
 /** Accounts allowed to enter the admin area. */
-export const ADMIN_EMAILS: readonly string[] = ["katkekartik07@gmail.com"];
+export const ADMIN_EMAILS: readonly string[] = ["katkekartik07@gmail.com", "dhobixpert@gmail.com"];
 
 /** Owners have the additional permission to approve audited delivery overrides. */
-export const OWNER_EMAILS: readonly string[] = ["katkekartik07@gmail.com"];
+export const OWNER_EMAILS: readonly string[] = ["katkekartik07@gmail.com", "dhobixpert@gmail.com"];
 
 export const SESSION_COOKIE_NAME = "dx_session";
 

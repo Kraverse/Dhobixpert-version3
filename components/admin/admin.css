@@ -224,3 +224,21 @@
 .admin-sidebar .admin-sidenav a[aria-current="page"] svg { stroke: #ffffff !important; }
 .admin-sidebar .admin-sidenav a:focus-visible { outline: 3px solid #f36b1d; outline-offset: 2px; }
 .admin-sidebar .admin-sidenav a:hover:not([aria-current="page"]) { color: #084387 !important; background: #eaf1f9; }
+
+
+/* Dynamic service catalogue editor */
+.service-add-panel { margin: 0 0 16px; padding: 16px; background: var(--white); border: 1px solid var(--line); border-radius: 10px; }
+.service-add-panel h2 { margin: 0 0 12px; color: var(--navy); font-size: 16px; }
+.service-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.service-form-grid label { display: grid; gap: 5px; color: var(--muted); font-size: 12px; font-weight: 600; }
+.service-form-grid input, .service-form-grid select, .service-detail-input { width: 100%; min-width: 120px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 7px; color: var(--ink); background: var(--white); font: inherit; font-size: 13px; }
+.service-form-wide { grid-column: 1 / -1; }
+.service-form-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.service-detail-input { display: block; margin: 0 0 5px; min-width: 180px; }
+.service-archive-btn { border: 1px solid var(--line); border-radius: 7px; padding: 6px 9px; background: var(--white); color: #9b341d; font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.service-archive-btn:hover { background: #fff1e9; border-color: #f4b18c; }
+@media (max-width: 640px) { .service-form-grid { grid-template-columns: 1fr; } .service-form-wide { grid-column: auto; } }
+
+.service-inline-field { display: grid; gap: 3px; margin-bottom: 7px; color: var(--muted); font-size: 11px; font-weight: 650; }
+.service-inline-field:last-child { margin-bottom: 0; }
+.service-add-error { margin-top: 10px; color: var(--bad); font-size: 13px; font-weight: 600; }

@@ -58,6 +58,7 @@ export function AdminShell({ email, name, current, children }: { email: string; 
         </nav>
         <div className="admin-sidenav-foot">
           <a href="/" target="_blank" rel="noreferrer" className="admin-sidenav-site">View customer website</a>
+          <a href="mailto:dhobixpert@gmail.com" className="admin-sidenav-site">dhobixpert@gmail.com</a>
           <div className="admin-sidenav-profile">
             <span className="admin-avatar">{initial}</span>
             <span className="admin-sidenav-who" title={email}>{displayName}</span>
