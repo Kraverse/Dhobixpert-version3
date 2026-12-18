@@ -9,11 +9,11 @@ export type PaymentOrder = { reference: string; customerName: string; phone: str
 export type PaymentListResult = { kind: "ok"; orders: PaymentOrder[] } | { kind: "not-connected" } | { kind: "failed" };
 
 const asAmount = (value: unknown) => typeof value === "number" && Number.isFinite(value) ? value : 0;
-const toPaise = (value: number): number | null => {
+export const toPaise = (value: number): number | null => {
   if (!Number.isFinite(value) || value < 0 || value > 100000 || Math.abs(value * 100 - Math.round(value * 100)) > 0.000001) return null;
   return Math.round(value * 100);
 };
-const fromPaise = (value: number) => Math.round(value) / 100;
+export const fromPaise = (value: number) => Math.round(value) / 100;
 function paymentState(totalPaise: number, paidPaise: number): PaymentOrder["status"] {
   if (paidPaise <= 0) return "unpaid";
   return paidPaise >= totalPaise ? "paid" : "partial";
@@ -33,13 +33,7 @@ export async function listPaymentOrders(limit = 100): Promise<PaymentListResult>
       const payments: PaymentEntry[] = paymentSnap.docs.map((paymentDoc) => {
         const payment = paymentDoc.data();
         const createdAt = payment.createdAt?.toDate?.() as Date | undefined;
-        return {
-          id: paymentDoc.id, amount: fromPaise(toPaise(asAmount(payment.amount)) ?? 0),
-          method: payment.method === "upi" || payment.method === "online" ? payment.method : "cod",
-          note: typeof payment.note === "string" ? payment.note : "",
-          recordedBy: typeof payment.recordedBy === "string" ? payment.recordedBy : "Admin",
-          createdAt: createdAt ? createdAt.toISOString() : null,
-        };
+        return { id: paymentDoc.id, amount: fromPaise(toPaise(asAmount(payment.amount)) ?? 0), method: payment.method === "upi" || payment.method === "online" ? payment.method : "cod", note: typeof payment.note === "string" ? payment.note : "", recordedBy: typeof payment.recordedBy === "string" ? payment.recordedBy : "Admin", createdAt: createdAt ? createdAt.toISOString() : null };
       });
       const overrideSnap = await doc.ref.collection("paymentOverrides").orderBy("createdAt", "asc").get();
       const overrides: PaymentOverride[] = overrideSnap.docs.map((overrideDoc) => {
@@ -48,12 +42,7 @@ export async function listPaymentOrders(limit = 100): Promise<PaymentListResult>
         return { id: overrideDoc.id, reason: typeof override.reason === "string" ? override.reason : "", approvedBy: typeof override.approvedBy === "string" ? override.approvedBy : "Owner", amountDueAtApproval: asAmount(override.amountDueAtApproval), createdAt: createdAt ? createdAt.toISOString() : null };
       });
       const paidPaise = payments.reduce((sum, payment) => sum + (toPaise(payment.amount) ?? 0), 0);
-      return {
-        reference: doc.id, customerName: typeof customer.name === "string" ? customer.name : "",
-        phone: typeof customer.phone === "string" ? customer.phone : "",
-        total: fromPaise(totalPaise), paid: fromPaise(paidPaise), due: fromPaise(Math.max(0, totalPaise - paidPaise)),
-        status: paymentState(totalPaise, paidPaise), payments, overrides,
-      } satisfies PaymentOrder;
+      return { reference: doc.id, customerName: typeof customer.name === "string" ? customer.name : "", phone: typeof customer.phone === "string" ? customer.phone : "", total: fromPaise(totalPaise), paid: fromPaise(paidPaise), due: fromPaise(Math.max(0, totalPaise - paidPaise)), status: paymentState(totalPaise, paidPaise), payments, overrides } satisfies PaymentOrder;
     }));
     return { kind: "ok", orders };
   } catch (error) {
@@ -70,7 +59,6 @@ export async function recordOrderPayment(input: { reference: string; amount: num
   if (!db) return { kind: "not-connected" };
   const amountPaise = toPaise(input.amount);
   if (amountPaise === null || amountPaise < 1 || !["cod", "upi", "online"].includes(input.method) || input.note.length > 240) return { kind: "invalid" };
-
   try {
     const bookingRef = db.collection(BOOKINGS_COLLECTION).doc(input.reference);
     return await db.runTransaction(async (tx) => {
