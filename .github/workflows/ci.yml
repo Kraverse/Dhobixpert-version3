@@ -11,6 +11,7 @@ on:
       - security/phase-3-headers-audit
       - security/phase-4-vitest-upgrade
       - performance/phase-5-frontend
+      - performance/phase-6-lazy-assistant
 
 permissions:
   contents: read
