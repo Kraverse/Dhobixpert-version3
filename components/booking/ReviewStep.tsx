@@ -7,8 +7,17 @@ import type { Details } from "@/lib/details";
 
 type Quote = ReturnType<typeof buildQuote>;
 
+/** Review the server-calculated quote and customer details before saving. */
 export function ReviewStep({
-  quote, pickupDate, details, onEdit, onBack, onSend, sending, sendError, priceConfirmationRequired,
+  quote,
+  pickupDate,
+  details,
+  onEdit,
+  onBack,
+  onSend,
+  sending,
+  sendError,
+  priceConfirmationRequired,
 }: {
   quote: Quote;
   pickupDate: string;
@@ -25,10 +34,16 @@ export function ReviewStep({
       <h2 id="step-review">Check your booking</h2>
       <ReviewBlock title="Services" onEdit={() => onEdit(0)}>
         <ul className="review-list">
-          {quote.lines.map((l) => (
-            <li key={l.id}><span>{l.name}, {l.qty} {l.unit}</span><span>{formatRupees(l.total)}</span></li>
+          {quote.lines.map((line) => (
+            <li key={line.id}>
+              <span>{line.name}, {line.qty} {line.unit}</span>
+              <span>{formatRupees(line.total)}</span>
+            </li>
           ))}
-          <li><strong>Estimated total</strong><strong>{formatRupees(quote.total)}</strong></li>
+          <li>
+            <strong>Estimated total</strong>
+            <strong>{formatRupees(quote.total)}</strong>
+          </li>
         </ul>
         <p className="small muted">Delivery is {formatRupees(SITE.deliveryFee)}. Final amount is calculated by our booking system.</p>
       </ReviewBlock>
@@ -39,7 +54,9 @@ export function ReviewStep({
         <p>{details.name}<br />{details.phone}<br />{details.address}, PIN {details.pin}</p>
         {details.note.trim() && <p className="small muted">Note: {details.note}</p>}
       </ReviewBlock>
-      {priceConfirmationRequired && <p className="send-error" role="status">The price above is the latest server-calculated amount. Confirm it to save your booking.</p>}
+      {priceConfirmationRequired && (
+        <p className="send-error" role="status">The price above is the latest server-calculated amount. Confirm it to save your booking.</p>
+      )}
       <div className="booking-bar">
         <button type="button" className="btn btn-line" onClick={onBack} disabled={sending}>Back</button>
         <button type="button" className="btn btn-orange" onClick={onSend} disabled={sending} aria-busy={sending}>
@@ -61,7 +78,10 @@ export function ReviewStep({
 function ReviewBlock({ title, onEdit, children }: { title: string; onEdit: () => void; children: React.ReactNode }) {
   return (
     <div className="review-block">
-      <div className="review-head"><h3>{title}</h3><button type="button" className="link-btn" onClick={onEdit}>Edit</button></div>
+      <div className="review-head">
+        <h3>{title}</h3>
+        <button type="button" className="link-btn" onClick={onEdit}>Edit</button>
+      </div>
       {children}
     </div>
   );
