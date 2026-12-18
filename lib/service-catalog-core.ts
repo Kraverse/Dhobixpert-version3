@@ -5,7 +5,7 @@ const DEFAULT_PHOTO = "https://images.pexels.com/photos/4210372/pexels-photo-421
 const DEFAULT_GLYPH = "M4 7h16M6 7l1 13h10l1-13M9 7V4h6v3";
 export function defaultServiceCatalog(): ManagedService[] { return SERVICES.map((service) => ({ ...service, enabled: true })); }
 function validUnit(value: unknown): value is Unit { return value === "kg" || value === "piece" || value === "pair" || value === "sq ft"; }
-function validText(value: unknown, max: number) { return typeof value === "string" && value.trim().length > 0 && value.trim().length <= max; }
+function validText(value: unknown, max: number): value is string { return typeof value === "string" && value.trim().length > 0 && value.trim().length <= max; }
 function parseService(id: string, raw: unknown, fallback?: Service): ManagedService | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const item = raw as Record<string, unknown>, rate = item.rate, enabled = item.enabled, archived = item.archived === true;
@@ -28,6 +28,7 @@ export function validateServiceSettings(value: unknown): value is Record<string,
   const entries = Object.entries(value as Record<string, unknown>);
   if (entries.length < SERVICES.length || entries.length > 100) return false;
   const ids = new Set<string>();
+  const names = new Set<string>();
   for (const [id, raw] of entries) {
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) || id.length > 48 || ids.has(id)) return false;
     ids.add(id);
@@ -35,6 +36,13 @@ export function validateServiceSettings(value: unknown): value is Record<string,
     const item = raw as Record<string, unknown>;
     if (typeof item.rate !== "number" || !Number.isFinite(item.rate) || item.rate < 1 || item.rate > 100000 || typeof item.enabled !== "boolean"
       || (item.archived !== undefined && typeof item.archived !== "boolean")) return false;
+    const serviceData = (item.service && typeof item.service === "object" && !Array.isArray(item.service)) ? item.service as Record<string, unknown> : undefined;
+    const fallback = SERVICES.find((service) => service.id === id);
+    const name = serviceData?.name ?? fallback?.name;
+    if (!validText(name, 60)) return false;
+    const normalizedName = name.trim().toLocaleLowerCase("en-IN");
+    if (names.has(normalizedName)) return false;
+    names.add(normalizedName);
     if (!SERVICES.some((service) => service.id === id)) {
       const service = item.service;
       if (!service || typeof service !== "object" || Array.isArray(service)) return false;
