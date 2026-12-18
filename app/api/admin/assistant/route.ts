@@ -7,7 +7,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
-const MODEL = process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
+// llama-3.3-70b-versatile was shut down for developer/free-tier usage.
+const MODEL = "openai/gpt-oss-120b";
 const MAX_MESSAGE = 500;
 const MAX_HISTORY = 6;
 const ORDER_LIMIT = 250;
@@ -38,8 +39,15 @@ async function buildAdminContext() {
   const truncated = snapshot.docs.length > ORDER_LIMIT;
   const docs = snapshot.docs.slice(0, ORDER_LIMIT);
   const today = istDate(new Date());
+  const uniqueCustomerPhones = new Set<string>();
+  let bookingsWithoutCustomerPhone = 0;
+
   const orders = docs.map((doc) => {
     const data = doc.data();
+    const phone = String(data.customer?.phone ?? "").replace(/\D/g, "").slice(-10);
+    if (phone.length === 10) uniqueCustomerPhones.add(phone);
+    else bookingsWithoutCustomerPhone += 1;
+
     const total = amount(data.total);
     const paid = amount(data.amountPaid);
     const due = amount(data.amountDue);
@@ -87,6 +95,9 @@ async function buildAdminContext() {
         ? `Latest ${ORDER_LIMIT} bookings only; older bookings are not included.`
         : "All bookings currently returned by the bookings collection query.",
       bookingCount: orders.length,
+      uniqueCustomersByPhone: uniqueCustomerPhones.size,
+      bookingsWithoutValidCustomerPhone: bookingsWithoutCustomerPhone,
+      customerCountMethod: "Distinct normalized 10-digit customer phone numbers within the included bookings; phone numbers themselves are never sent to the AI.",
       statusCounts,
       bookedValue,
       collectedFromStoredSummaries: collected,
@@ -127,8 +138,9 @@ export async function POST(request: Request) {
     }
 
     const system = `You are DhobiXpert's private, read-only admin business assistant.
-Answer questions about bookings, order statuses, pickup operations, payment summaries, business performance, and DhobiXpert policies.
+Answer questions about bookings, customer counts, order statuses, pickup operations, payment summaries, business performance, and DhobiXpert policies.
 Use ONLY the supplied live business context and general DhobiXpert facts present in the conversation. Never invent figures. State when data is incomplete or a payment summary is unknown.
+For customer questions, use uniqueCustomersByPhone as the distinct customer count, NOT bookingCount. Explain that it counts distinct normalized phone numbers among the included bookings. Mention bookingsWithoutValidCustomerPhone as a limitation when relevant.
 The live context is limited as described in its coverage field. Do not claim it represents older bookings when truncated.
 Payment totals come from stored booking summary fields (amountPaid/amountDue); legacy bookings without these fields may be unknown. Do not treat unknown as zero.
 The order rows contain no customer phone, address, or other direct contact details. Do not infer them.
@@ -144,7 +156,7 @@ ${JSON.stringify(result.context)}`;
       body: JSON.stringify({
         model: MODEL,
         temperature: 0.2,
-        max_tokens: 650,
+        max_completion_tokens: 650,
         messages: [
           { role: "system", content: system },
           ...cleanHistory(input.history),
@@ -154,7 +166,10 @@ ${JSON.stringify(result.context)}`;
       signal: AbortSignal.timeout(18000),
     });
 
-    if (!response.ok) throw new Error(`Groq responded with ${response.status}`);
+    if (!response.ok) {
+      console.error("Admin AI provider request failed:", response.status, await response.text().catch(() => ""));
+      throw new Error(`Groq responded with ${response.status}`);
+    }
     const data = await response.json();
     const reply = data?.choices?.[0]?.message?.content?.trim();
     if (!reply) throw new Error("Groq returned an empty reply.");
