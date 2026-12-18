@@ -5,10 +5,10 @@ import type { Unit } from "@/lib/services";
 import { formatRupees } from "@/lib/pricing";
 type Draft = { name: string; note: string; examples: string; unit: Unit; rate: string };
 const emptyDraft: Draft = { name: "", note: "", examples: "", unit: "piece", rate: "" };
-const slug = (value: string) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 42);
+const slug = (value: string) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 42).replace(/-+$/g, "");
 export function ServicePricingEditor({ initialServices }: { initialServices: ManagedService[] }) {
   const [services, setServices] = useState(initialServices), [saved, setSaved] = useState(initialServices), [draft, setDraft] = useState<Draft>(emptyDraft);
-  const [showAdd, setShowAdd] = useState(false), [busy, setBusy] = useState(false), [message, setMessage] = useState("");
+  const [showAdd, setShowAdd] = useState(false), [busy, setBusy] = useState(false), [message, setMessage] = useState(""), [addError, setAddError] = useState("");
   const active = useMemo(() => services.filter((s) => !s.archived), [services]);
   function update(id: string, patch: Partial<ManagedService>) { setServices((all) => all.map((s) => s.id === id ? { ...s, ...patch } : s)); }
   function addService() {
@@ -39,19 +39,19 @@ export function ServicePricingEditor({ initialServices }: { initialServices: Man
   }
   return <form onSubmit={save}>
     <div className="admin-notice" style={{ margin: "16px 0" }}>Changes apply to new quotes and bookings. Existing bookings keep the service names and prices saved when they were created. Archived services are retained for history.</div>
-    <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 12 }}><button type="button" className="admin-btn" onClick={() => { setShowAdd((v) => !v); setMessage(""); }}>＋ Add service</button></div>
-    {showAdd && <section className="service-add-panel">
-      <h2>Add a service</h2><div className="service-form-grid">
+    <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 12 }}><button type="button" className="admin-btn" aria-expanded={showAdd} aria-controls="service-add-panel" onClick={() => { setShowAdd((v) => !v); setMessage(""); setAddError(""); }}>＋ Add service</button></div>
+    {showAdd && <section id="service-add-panel" className="service-add-panel" aria-labelledby="service-add-heading">
+      <h2 id="service-add-heading">Add a service</h2><div className="service-form-grid">
         <label>Service name<input required maxLength={60} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="e.g. Sofa Cleaning" /></label>
         <label>Price (₹)<input required type="number" min="1" max="100000" step="0.01" value={draft.rate} onChange={(e) => setDraft({ ...draft, rate: e.target.value })} placeholder="299" /></label>
         <label>Unit<select value={draft.unit} onChange={(e) => setDraft({ ...draft, unit: e.target.value as Unit })}><option value="kg">kg</option><option value="piece">piece</option><option value="pair">pair</option><option value="sq ft">sq ft</option></select></label>
         <label>Short description<input required maxLength={120} value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} placeholder="What does this service include?" /></label>
         <label className="service-form-wide">Examples<input required maxLength={180} value={draft.examples} onChange={(e) => setDraft({ ...draft, examples: e.target.value })} placeholder="Items covered by this service" /></label>
-      </div><div className="service-form-actions"><button type="button" className="admin-btn" onClick={() => setShowAdd(false)}>Cancel</button><button type="button" className="admin-btn" onClick={addService}>Add to list</button></div>
+      </div>{addError && <p className="service-add-error" role="alert">{addError}</p>}<div className="service-form-actions"><button type="button" className="admin-btn" onClick={() => setShowAdd(false)}>Cancel</button><button type="button" className="admin-btn" onClick={addService}>Add to list</button></div>
     </section>}
     <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Service details</th><th>Unit</th><th>Current rate</th><th>New rate (₹)</th><th>Available</th><th>Action</th></tr></thead><tbody>
       {active.map((service) => <tr key={service.id}>
-        <td><input className="service-detail-input" aria-label={service.name + " name"} value={service.name} maxLength={60} required onChange={(e) => update(service.id, { name: e.target.value })}/><input className="service-detail-input" aria-label={service.name + " description"} value={service.note} maxLength={120} required onChange={(e) => update(service.id, { note: e.target.value })}/><input className="service-detail-input" aria-label={service.name + " examples"} value={service.examples} maxLength={180} required onChange={(e) => update(service.id, { examples: e.target.value })}/></td>
+        <td><label className="service-inline-field">Name<input className="service-detail-input" value={service.name} maxLength={60} required onChange={(e) => update(service.id, { name: e.target.value })}/></label><label className="service-inline-field">Description<input className="service-detail-input" value={service.note} maxLength={120} required onChange={(e) => update(service.id, { note: e.target.value })}/></label><label className="service-inline-field">Examples<input className="service-detail-input" value={service.examples} maxLength={180} required onChange={(e) => update(service.id, { examples: e.target.value })}/></label></td>
         <td><select className="service-rate-input" aria-label={service.name + " unit"} value={service.unit} onChange={(e) => update(service.id, { unit: e.target.value as Unit })}><option value="kg">kg</option><option value="piece">piece</option><option value="pair">pair</option><option value="sq ft">sq ft</option></select></td>
         <td>{formatRupees(saved.find((s) => s.id === service.id)?.rate ?? service.rate)} / {service.unit}</td>
         <td><input className="service-rate-input" type="number" min="1" max="100000" step="0.01" required aria-label={service.name + " rate"} value={service.rate} onChange={(e) => update(service.id, { rate: Number(e.target.value) })}/></td>
