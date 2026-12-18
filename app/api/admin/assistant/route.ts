@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/session";
 import { getAdminDb } from "@/lib/firebase-admin";
 import { BOOKINGS_COLLECTION } from "@/lib/bookings-db";
+import { rateLimitResponse } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -114,6 +115,8 @@ async function buildAdminContext() {
 export async function POST(request: Request) {
   const guard = await requireAdminApi(request);
   if (!guard.ok) return guard.response;
+  const limited = await rateLimitResponse(request, { key: "admin-ai", limit: 12, windowMs: 5 * 60_000, identity: guard.user.email });
+  if (limited) return limited;
 
   let body: unknown;
   try {
