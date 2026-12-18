@@ -1,4 +1,5 @@
 import "server-only";
+import { NextResponse } from "next/server";
 import { createHmac } from "node:crypto";
 import { getAdminDb } from "./firebase-admin";
 
@@ -93,7 +94,6 @@ export async function checkRateLimit(
 export async function rateLimitResponse(request: Request, options: RateLimitOptions) {
   const result = await checkRateLimit(request, options);
   if (result.kind === "allowed") return null;
-  const { NextResponse } = await import("next/server");
   if (result.kind === "limited") {
     return NextResponse.json(
       { kind: "rate-limited", error: "Too many requests. Please try again shortly." },
