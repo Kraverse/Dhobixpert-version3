@@ -44,6 +44,11 @@ export const toPaise = (value: number): number | null => {
 };
 export const fromPaise = (value: number) => Math.round(value) / 100;
 
+/** Only UUID v4 request keys are accepted as payment idempotency keys. */
+export const isValidPaymentRequestId = (value: unknown): value is string =>
+  typeof value === "string"
+  && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+
 function paymentState(totalPaise: number, paidPaise: number): PaymentOrder["status"] {
   if (paidPaise <= 0) return "unpaid";
   return paidPaise >= totalPaise ? "paid" : "partial";
@@ -130,11 +135,15 @@ export async function listPaymentOrders(limit = 100): Promise<PaymentListResult>
 
 export type RecordPaymentResult =
   | { kind: "ok"; paid: number; due: number; status: PaymentOrder["status"] }
-  | { kind: "not-found" | "not-connected" | "invalid" | "overpayment" | "failed" };
+  | { kind: "not-found" | "not-connected" | "invalid" | "overpayment" | "idempotency-conflict" | "failed" };
 
-/** Adds an immutable payment entry and updates the order's cached payment summary atomically. */
+/**
+ * Adds an immutable payment entry and updates the order's cached payment summary atomically.
+ * The caller supplies a stable UUID v4 key so a retry after a lost response cannot add it twice.
+ */
 export async function recordOrderPayment(input: {
   reference: string;
+  requestId: string;
   amount: number;
   method: PaymentMethod;
   note: string;
@@ -145,7 +154,7 @@ export async function recordOrderPayment(input: {
   if (!db) return { kind: "not-connected" };
 
   const amountPaise = toPaise(input.amount);
-  if (amountPaise === null || amountPaise < 1
+  if (!isValidPaymentRequestId(input.requestId) || amountPaise === null || amountPaise < 1
     || !["cod", "upi", "online"].includes(input.method) || input.note.length > 240) return { kind: "invalid" };
 
   try {
@@ -155,14 +164,35 @@ export async function recordOrderPayment(input: {
       if (!booking.exists) return { kind: "not-found" } as const;
       const totalPaise = toPaise(asAmount(booking.data()?.total));
       if (totalPaise === null || totalPaise < 1) return { kind: "invalid" } as const;
+
       const paymentsRef = bookingRef.collection("payments");
-      const existing = await tx.get(paymentsRef);
-      const paidPaise = existing.docs.reduce((sum, doc) => sum + (toPaise(asAmount(doc.data().amount)) ?? 0), 0);
+      const paymentRef = paymentsRef.doc(input.requestId);
+      const [existingPayment, existingPayments] = await Promise.all([
+        tx.get(paymentRef),
+        tx.get(paymentsRef),
+      ]);
+      const paidPaise = existingPayments.docs.reduce((sum, doc) => sum + (toPaise(asAmount(doc.data().amount)) ?? 0), 0);
+
+      if (existingPayment.exists) {
+        const prior = existingPayment.data() ?? {};
+        const sameRequest = toPaise(asAmount(prior.amount)) === amountPaise
+          && prior.method === input.method
+          && prior.note === input.note
+          && prior.recordedBy === input.recordedBy;
+        if (!sameRequest) return { kind: "idempotency-conflict" } as const;
+        const duePaise = Math.max(0, totalPaise - paidPaise);
+        return {
+          kind: "ok",
+          paid: fromPaise(paidPaise),
+          due: fromPaise(duePaise),
+          status: paymentState(totalPaise, paidPaise),
+        } as const;
+      }
+
       if (paidPaise + amountPaise > totalPaise) return { kind: "overpayment" } as const;
       const nextPaidPaise = paidPaise + amountPaise;
       const duePaise = Math.max(0, totalPaise - nextPaidPaise);
       const status = paymentState(totalPaise, nextPaidPaise);
-      const paymentRef = paymentsRef.doc();
       tx.create(paymentRef, {
         amount: fromPaise(amountPaise),
         method: input.method,

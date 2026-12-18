@@ -1,10 +1,13 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+
+type PendingRequest = { fingerprint: string; requestId: string };
 
 export function RecordPayment({ reference, due }: { reference: string; due: number }) {
   const router = useRouter();
+  const pendingRequest = useRef<PendingRequest | null>(null);
   const [amount, setAmount] = useState(String(due));
   const [method, setMethod] = useState<"cod" | "upi" | "online">("cod");
   const [note, setNote] = useState("");
@@ -13,25 +16,35 @@ export function RecordPayment({ reference, due }: { reference: string; due: numb
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy) return;
     setBusy(true);
     setMessage("");
+    const payment = { reference, amount: Number(amount), method, note: note.trim() };
+    const fingerprint = JSON.stringify(payment);
+    if (!pendingRequest.current || pendingRequest.current.fingerprint !== fingerprint) {
+      pendingRequest.current = { fingerprint, requestId: crypto.randomUUID() };
+    }
     try {
       const response = await fetch("/api/admin/payments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reference, amount: Number(amount), method, note }),
+        body: JSON.stringify({ ...payment, requestId: pendingRequest.current.requestId }),
         cache: "no-store",
       });
-      const result = await response.json().catch(() => ({})) as { kind?: string };
+      const result = await response.json().catch(() => ({})) as { kind?: string; due?: number };
       if (response.ok && result.kind === "ok") {
+        pendingRequest.current = null;
         setMessage("Payment recorded.");
         setNote("");
+        if (typeof result.due === "number") setAmount(result.due > 0 ? String(result.due) : "");
         router.refresh();
       } else if (result.kind === "overpayment") setMessage("Amount is higher than the remaining due.");
+      else if (result.kind === "idempotency-conflict") setMessage("This payment request key was already used with different details. Refresh and try again.");
       else if (result.kind === "not-connected") setMessage("Payment database is not connected.");
       else setMessage("Could not record payment. Check the amount and try again.");
     } catch {
-      setMessage("Network problem. Try again.");
+      // Keep the same request key: retrying an uncertain request must not create a second payment.
+      setMessage("Network problem. Retry safely; the same payment request will be reused.");
     } finally {
       setBusy(false);
     }
