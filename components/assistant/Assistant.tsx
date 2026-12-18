@@ -17,8 +17,8 @@ const TROUBLE_REPLY = "I'm having trouble replying right now. Please WhatsApp or
  * Floating "Ask DhobiXpert" chat. Answers come from /api/assistant, which
  * uses Groq when a key is configured and a built-in FAQ otherwise.
  */
-export function Assistant() {
-  const [open, setOpen] = useState(false);
+export function Assistant({ initialOpen = false }: { initialOpen?: boolean } = {}) {
+  const [open, setOpen] = useState(initialOpen);
   const [messages, setMessages] = useState<Message[]>([WELCOME]);
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(false);
