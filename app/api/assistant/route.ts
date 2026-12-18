@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { buildCustomerSystemPrompt, customerFallbackAnswer } from "@/lib/assistant";
 import { rateLimitResponse } from "@/lib/rate-limit";
+import { readJsonBody } from "@/lib/read-json-body";
 
 export const runtime = "nodejs";
 
@@ -22,14 +23,13 @@ function cleanHistory(value: unknown): ChatTurn[] {
 export async function POST(request: Request) {
   const limited = await rateLimitResponse(request, { key: "customer-ai", limit: 8, windowMs: 5 * 60_000 });
   if (limited) return limited;
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Send a JSON body with a message." }, { status: 400 });
+  const parsed = await readJsonBody(request, 12_288);
+  if (parsed.kind === "too-large") return NextResponse.json({ error: "Request body is too large." }, { status: 413 });
+  if (parsed.kind === "invalid" || !parsed.value || typeof parsed.value !== "object" || Array.isArray(parsed.value)) {
+    return NextResponse.json({ error: "Send a JSON object with a message." }, { status: 400 });
   }
 
-  const input = body as { message?: unknown; history?: unknown };
+  const input = parsed.value as { message?: unknown; history?: unknown };
   const message = typeof input.message === "string" ? input.message.trim().slice(0, MAX_MESSAGE) : "";
   if (!message) {
     return NextResponse.json({ error: "Message is required." }, { status: 400 });
