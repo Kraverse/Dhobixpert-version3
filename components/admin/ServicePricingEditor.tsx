@@ -11,13 +11,15 @@ export function ServicePricingEditor({ initialServices }: { initialServices: Man
   const [showAdd, setShowAdd] = useState(false), [busy, setBusy] = useState(false), [message, setMessage] = useState("");
   const active = useMemo(() => services.filter((s) => !s.archived), [services]);
   function update(id: string, patch: Partial<ManagedService>) { setServices((all) => all.map((s) => s.id === id ? { ...s, ...patch } : s)); }
-  function addService(event: FormEvent) {
-    event.preventDefault();
+  function addService() {
     const id = slug(draft.name), rate = Number(draft.rate);
-    if (!id || services.some((s) => s.id === id) || !draft.name.trim() || !draft.note.trim() || !draft.examples.trim() || !Number.isFinite(rate) || rate < 1 || rate > 100000) { setMessage("Enter valid details. Service names must be unique."); return; }
-    const service: ManagedService = { id, name: draft.name.trim(), note: draft.note.trim(), examples: draft.examples.trim(), unit: draft.unit, rate: Math.round(rate * 100) / 100,
-      photo: "https://images.pexels.com/photos/4210372/pexels-photo-4210372.jpeg?auto=compress&cs=tinysrgb&w=640", glyph: "M4 7h16M6 7l1 13h10l1-13M9 7V4h6v3", enabled: true };
-    setServices((all) => [...all, service]); setDraft(emptyDraft); setShowAdd(false); setMessage("New service added. Save changes to publish it.");
+    if (!id || services.some((s) => s.id === id) || !draft.name.trim() || !draft.note.trim() || !draft.examples.trim() || !Number.isFinite(rate) || rate < 1 || rate > 100000) {
+      setMessage("Enter valid details. Service names must be unique."); return;
+    }
+    const service: ManagedService = { id, name: draft.name.trim(), note: draft.note.trim(), examples: draft.examples.trim(), unit: draft.unit,
+      rate: Math.round(rate * 100) / 100, photo: "https://images.pexels.com/photos/4210372/pexels-photo-4210372.jpeg?auto=compress&cs=tinysrgb&w=640",
+      glyph: "M4 7h16M6 7l1 13h10l1-13M9 7V4h6v3", enabled: true };
+    setServices((all) => [...all, service]); setDraft(emptyDraft); setShowAdd(false); setMessage("Added to the list. Save changes to publish it.");
   }
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setMessage("");
@@ -38,22 +40,26 @@ export function ServicePricingEditor({ initialServices }: { initialServices: Man
   return <form onSubmit={save}>
     <div className="admin-notice" style={{ margin: "16px 0" }}>Changes apply to new quotes and bookings. Existing bookings keep the service names and prices saved when they were created. Archived services are retained for history.</div>
     <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 12 }}><button type="button" className="admin-btn" onClick={() => { setShowAdd((v) => !v); setMessage(""); }}>＋ Add service</button></div>
-    {showAdd && <section className="admin-section" style={{ margin: "0 0 16px", padding: 16, background: "var(--white)", border: "1px solid var(--line)", borderRadius: 10 }}>
+    {showAdd && <section className="service-add-panel">
       <h2>Add a service</h2><div className="service-form-grid">
         <label>Service name<input required maxLength={60} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="e.g. Sofa Cleaning" /></label>
         <label>Price (₹)<input required type="number" min="1" max="100000" step="0.01" value={draft.rate} onChange={(e) => setDraft({ ...draft, rate: e.target.value })} placeholder="299" /></label>
         <label>Unit<select value={draft.unit} onChange={(e) => setDraft({ ...draft, unit: e.target.value as Unit })}><option value="kg">kg</option><option value="piece">piece</option><option value="pair">pair</option><option value="sq ft">sq ft</option></select></label>
         <label>Short description<input required maxLength={120} value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} placeholder="What does this service include?" /></label>
         <label className="service-form-wide">Examples<input required maxLength={180} value={draft.examples} onChange={(e) => setDraft({ ...draft, examples: e.target.value })} placeholder="Items covered by this service" /></label>
-      </div><div style={{ display: "flex", gap: 8, marginTop: 12 }}><button type="button" className="admin-btn" onClick={() => setShowAdd(false)}>Cancel</button><button type="button" className="admin-btn" onClick={(e) => { const form = e.currentTarget.closest("section")?.querySelector("form"); void form; const fake = { preventDefault() {} } as FormEvent; addService(fake); }}>Add to list</button></div>
+      </div><div className="service-form-actions"><button type="button" className="admin-btn" onClick={() => setShowAdd(false)}>Cancel</button><button type="button" className="admin-btn" onClick={addService}>Add to list</button></div>
     </section>}
-    <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Service</th><th>Unit</th><th>Current rate</th><th>New rate (₹)</th><th>Available</th><th>Action</th></tr></thead><tbody>
-      {active.map((service) => <tr key={service.id}><td><strong>{service.name}</strong><br/><span className="admin-small">{service.examples}</span></td><td>{service.unit}</td><td>{formatRupees(saved.find((s) => s.id === service.id)?.rate ?? service.rate)} / {service.unit}</td>
-        <td><input className="service-rate-input" type="number" min="1" max="100000" step="0.01" required aria-label={`${service.name} rate in rupees`} value={service.rate} onChange={(e) => update(service.id, { rate: Number(e.target.value) })}/></td>
+    <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Service details</th><th>Unit</th><th>Current rate</th><th>New rate (₹)</th><th>Available</th><th>Action</th></tr></thead><tbody>
+      {active.map((service) => <tr key={service.id}>
+        <td><input className="service-detail-input" aria-label={service.name + " name"} value={service.name} maxLength={60} required onChange={(e) => update(service.id, { name: e.target.value })}/><input className="service-detail-input" aria-label={service.name + " description"} value={service.note} maxLength={120} required onChange={(e) => update(service.id, { note: e.target.value })}/><input className="service-detail-input" aria-label={service.name + " examples"} value={service.examples} maxLength={180} required onChange={(e) => update(service.id, { examples: e.target.value })}/></td>
+        <td><select className="service-rate-input" aria-label={service.name + " unit"} value={service.unit} onChange={(e) => update(service.id, { unit: e.target.value as Unit })}><option value="kg">kg</option><option value="piece">piece</option><option value="pair">pair</option><option value="sq ft">sq ft</option></select></td>
+        <td>{formatRupees(saved.find((s) => s.id === service.id)?.rate ?? service.rate)} / {service.unit}</td>
+        <td><input className="service-rate-input" type="number" min="1" max="100000" step="0.01" required aria-label={service.name + " rate"} value={service.rate} onChange={(e) => update(service.id, { rate: Number(e.target.value) })}/></td>
         <td><label className="service-enabled"><input type="checkbox" checked={service.enabled} onChange={(e) => update(service.id, { enabled: e.target.checked })}/> Active</label></td>
-        <td><button type="button" className="service-archive-btn" onClick={() => archive(service)}>Archive</button></td></tr>)}
+        <td><button type="button" className="service-archive-btn" onClick={() => archive(service)}>Archive</button></td>
+      </tr>)}
       {services.filter((s) => s.archived).map((service) => <tr key={service.id}><td><strong>{service.name}</strong><br/><span className="admin-small">Archived · kept for existing booking history</span></td><td>{service.unit}</td><td>{formatRupees(service.rate)} / {service.unit}</td><td>—</td><td>Hidden</td><td><button type="button" className="service-archive-btn" onClick={() => update(service.id, { archived: false, enabled: true })}>Restore</button></td></tr>)}
     </tbody></table></div>
-    <div className="admin-section" style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}><button className="admin-btn" type="submit" disabled={busy}>{busy ? "Saving…" : "Save service changes"}</button>{message && <span className="admin-small" role="status">{message}</span>}</div>
+    <div className="admin-section service-form-actions"><button className="admin-btn" type="submit" disabled={busy}>{busy ? "Saving…" : "Save service changes"}</button>{message && <span className="admin-small" role="status">{message}</span>}</div>
   </form>;
 }
