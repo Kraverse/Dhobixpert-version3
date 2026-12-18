@@ -3,7 +3,6 @@
 import { useState, type FormEvent } from "react";
 import { Icon } from "@/components/site/Icon";
 import type { LookupResult } from "@/lib/bookings-admin";
-import { formatRupees } from "@/lib/pricing";
 import { isValidReference, normaliseReference } from "@/lib/reference";
 import { SITE, whatsappLink } from "@/lib/site";
 import { TRACK_STEPS } from "@/lib/tracking";
@@ -15,7 +14,7 @@ type View =
   | { kind: "loading"; reference: string }
   | { kind: "result"; reference: string; result: LookupResult };
 
-/** Customers enter their booking reference; the server looks it up and returns public status only. */
+/** Customers enter their booking reference; the server returns only progress and pickup details. */
 export function TrackForm() {
   const [value, setValue] = useState("");
   const [view, setView] = useState<View>({ kind: "idle" });
@@ -116,14 +115,8 @@ function ResultView({ reference, result }: { reference: string; result: LookupRe
         <p className="small muted">
           Pickup: {b.pickupDate} · {b.pickupWindow}
         </p>
-        <ul className="small">
-          {b.lines.map((l) => (
-            <li key={l.name}>
-              {l.name}, {l.qty} {l.unit}
-            </li>
-          ))}
-        </ul>
-        <p className="small muted">Estimated total: {formatRupees(b.total)}</p>
+        <p className="small muted">For item and payment details, contact us using WhatsApp.</p>
+        {whatsapp}
       </div>
     );
   }

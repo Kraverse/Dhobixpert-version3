@@ -2,7 +2,7 @@ name: CI
 
 on:
   pull_request:
-    branches: [main, security/phase-7-payload-limits]
+    branches: [main, security/phase-7-payload-limits, security/phase-8-firestore-lockdown]
   push:
     branches:
       - fix/es256-session-verification
@@ -14,6 +14,7 @@ on:
       - performance/phase-6-lazy-assistant
       - security/phase-7-payload-limits
       - security/phase-8-firestore-lockdown
+      - security/phase-9-customer-privacy
 
 permissions:
   contents: read
