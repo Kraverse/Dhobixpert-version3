@@ -4,6 +4,7 @@ import { requireAdminApi } from "@/lib/session";
 import { recordOrderPayment, type PaymentMethod } from "@/lib/admin-payments";
 import { isValidReference, normaliseReference } from "@/lib/reference";
 import { rateLimitResponse } from "@/lib/rate-limit";
+import { readJsonBody } from "@/lib/read-json-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,11 +17,12 @@ export async function POST(request: Request) {
   const limited = await rateLimitResponse(request, { key: "admin-payment-write", limit: 20, windowMs: 60_000, identity: guard.user.email });
   if (limited) return limited;
 
-  let body: unknown;
-  try { body = await request.json(); } catch {
+  const parsed = await readJsonBody(request, 4_096);
+  if (parsed.kind === "too-large") return NextResponse.json({ kind: "too-large" }, { status: 413, headers: noStore });
+  if (parsed.kind === "invalid" || !parsed.value || typeof parsed.value !== "object" || Array.isArray(parsed.value)) {
     return NextResponse.json({ kind: "invalid" }, { status: 400, headers: noStore });
   }
-  const input = (body ?? {}) as { reference?: unknown; amount?: unknown; method?: unknown; note?: unknown };
+  const input = parsed.value as { reference?: unknown; amount?: unknown; method?: unknown; note?: unknown };
   if (typeof input.reference !== "string" || !isValidReference(input.reference)
     || typeof input.amount !== "number"
     || (input.method !== "cod" && input.method !== "upi" && input.method !== "online")

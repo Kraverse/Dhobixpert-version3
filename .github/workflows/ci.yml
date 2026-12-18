@@ -12,6 +12,7 @@ on:
       - security/phase-4-vitest-upgrade
       - performance/phase-5-frontend
       - performance/phase-6-lazy-assistant
+      - security/phase-7-payload-limits
 
 permissions:
   contents: read

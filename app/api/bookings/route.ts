@@ -9,6 +9,7 @@ import { getBookingServiceCatalog } from "@/lib/service-catalog";
 import { SITE } from "@/lib/site";
 import type { buildQuote } from "@/lib/pricing";
 import { rateLimitResponse } from "@/lib/rate-limit";
+import { readJsonBody } from "@/lib/read-json-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -38,12 +39,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ kind: "invalid-content-type" }, { status: 415, headers: noStore });
   }
 
-  let raw: unknown;
-  try {
-    const text = await request.text();
-    if (new TextEncoder().encode(text).byteLength > 16_384) return NextResponse.json({ kind: "too-large" }, { status: 413, headers: noStore });
-    raw = JSON.parse(text);
-  } catch {
+  const parsed = await readJsonBody(request, 16_384);
+  if (parsed.kind === "too-large") return NextResponse.json({ kind: "too-large" }, { status: 413, headers: noStore });
+  if (parsed.kind === "invalid") return NextResponse.json({ kind: "invalid-body" }, { status: 400, headers: noStore });
+  const raw = parsed.value;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     return NextResponse.json({ kind: "invalid-body" }, { status: 400, headers: noStore });
   }
 
