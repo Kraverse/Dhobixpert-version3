@@ -48,8 +48,9 @@ describe("admin dashboard calculations", () => {
     expect(todaysRoute(orders, today).map((order) => order.reference)).toEqual(["earlier", "later"]);
   });
   it("shows pipeline stages and most recent order rows", () => {
-    const orders = [makeOrder("a", "ready"), makeOrder("b", "booked")];
-    expect(workshopStages(orders, today).map((stage) => stage.id)).toHaveLength(6);
-    expect(recentOrderRows(orders, 1)[0].reference).toBe("b");
+    const older = makeOrder("a", "ready");
+    const newer = { ...makeOrder("b", "booked"), createdAt: "2026-12-19T04:30:00.000Z" };
+    expect(workshopStages([older, newer], today).map((stage) => stage.id)).toHaveLength(6);
+    expect(recentOrderRows([older, newer], 1)[0].reference).toBe("b");
   });
 });
