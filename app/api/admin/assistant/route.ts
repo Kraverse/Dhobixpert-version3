@@ -69,10 +69,10 @@ async function buildAdminContext() {
   for (const order of orders) {
     statusCounts[order.status] = (statusCounts[order.status] ?? 0) + 1;
     bookedValue += order.total ?? 0;
-    if (order.paid === null) unknownPaymentCount += 1;
+    if (order.paid === null) collected += 0;
     else collected += order.paid;
-    if (order.due === null) unknownPaymentCount += order.paid === null ? 0 : 0;
-    else knownDue += order.due;
+    if (order.paid === null || order.due === null) unknownPaymentCount += 1;
+    if (order.due !== null) knownDue += order.due;
     if (order.pickupDate === today && ["booked", "scheduled"].includes(order.status)) pickupsToday += 1;
     if (order.pickupDate && order.pickupDate < today && ["booked", "scheduled"].includes(order.status)) overduePickups += 1;
     if (order.status === "ready" && order.due !== null && order.due > 0) readyUnpaid += 1;
