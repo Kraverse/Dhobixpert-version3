@@ -16,7 +16,8 @@ async function loadCatalog() {
   if (loading || loaded) return;
   loading = true;
   try {
-    const response = await fetch("/api/services", { cache: "no-store" });
+    // Let the browser and Vercel edge cache the public catalogue response.
+    const response = await fetch("/api/services");
     if (response.ok) {
       const data = await response.json() as { services?: unknown };
       if (Array.isArray(data.services)) {
