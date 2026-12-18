@@ -55,35 +55,59 @@ export async function listPaymentOrders(limit = 100): Promise<PaymentListResult>
     const db = await getAdminDb();
     if (!db) return { kind: "not-connected" };
     const snap = await db.collection(BOOKINGS_COLLECTION).orderBy("createdAt", "desc").limit(limit).get();
-    const orders = await Promise.all(snap.docs.map(async (doc) => {
+    if (snap.empty) return { kind: "ok", orders: [] };
+
+    // Fetch both histories with two collection-group queries instead of two sequential
+    // subcollection reads per booking. The oldest selected booking bounds the result set.
+    const oldestCreatedAt = snap.docs[snap.docs.length - 1].data().createdAt;
+    if (!oldestCreatedAt) return { kind: "failed" };
+    const references = new Set(snap.docs.map((doc) => doc.id));
+    const [paymentSnap, overrideSnap] = await Promise.all([
+      db.collectionGroup("payments").where("createdAt", ">=", oldestCreatedAt).orderBy("createdAt", "asc").get(),
+      db.collectionGroup("paymentOverrides").where("createdAt", ">=", oldestCreatedAt).orderBy("createdAt", "asc").get(),
+    ]);
+
+    const paymentsByReference = new Map<string, PaymentEntry[]>();
+    for (const paymentDoc of paymentSnap.docs) {
+      const reference = paymentDoc.ref.parent.parent?.id;
+      if (!reference || !references.has(reference)) continue;
+      const payment = paymentDoc.data();
+      const createdAt = payment.createdAt?.toDate?.() as Date | undefined;
+      const entries = paymentsByReference.get(reference) ?? [];
+      entries.push({
+        id: paymentDoc.id,
+        amount: fromPaise(toPaise(asAmount(payment.amount)) ?? 0),
+        method: payment.method === "upi" || payment.method === "online" ? payment.method : "cod",
+        note: typeof payment.note === "string" ? payment.note : "",
+        recordedBy: typeof payment.recordedBy === "string" ? payment.recordedBy : "Admin",
+        createdAt: createdAt ? createdAt.toISOString() : null,
+      });
+      paymentsByReference.set(reference, entries);
+    }
+
+    const overridesByReference = new Map<string, PaymentOverride[]>();
+    for (const overrideDoc of overrideSnap.docs) {
+      const reference = overrideDoc.ref.parent.parent?.id;
+      if (!reference || !references.has(reference)) continue;
+      const override = overrideDoc.data();
+      const createdAt = override.createdAt?.toDate?.() as Date | undefined;
+      const entries = overridesByReference.get(reference) ?? [];
+      entries.push({
+        id: overrideDoc.id,
+        reason: typeof override.reason === "string" ? override.reason : "",
+        approvedBy: typeof override.approvedBy === "string" ? override.approvedBy : "Owner",
+        amountDueAtApproval: asAmount(override.amountDueAtApproval),
+        createdAt: createdAt ? createdAt.toISOString() : null,
+      });
+      overridesByReference.set(reference, entries);
+    }
+
+    const orders = snap.docs.map((doc) => {
       const data = doc.data();
       const customer = (data.customer ?? {}) as Record<string, unknown>;
       const totalPaise = toPaise(asAmount(data.total)) ?? 0;
-      const paymentSnap = await doc.ref.collection("payments").orderBy("createdAt", "asc").get();
-      const payments: PaymentEntry[] = paymentSnap.docs.map((paymentDoc) => {
-        const payment = paymentDoc.data();
-        const createdAt = payment.createdAt?.toDate?.() as Date | undefined;
-        return {
-          id: paymentDoc.id,
-          amount: fromPaise(toPaise(asAmount(payment.amount)) ?? 0),
-          method: payment.method === "upi" || payment.method === "online" ? payment.method : "cod",
-          note: typeof payment.note === "string" ? payment.note : "",
-          recordedBy: typeof payment.recordedBy === "string" ? payment.recordedBy : "Admin",
-          createdAt: createdAt ? createdAt.toISOString() : null,
-        };
-      });
-      const overrideSnap = await doc.ref.collection("paymentOverrides").orderBy("createdAt", "asc").get();
-      const overrides: PaymentOverride[] = overrideSnap.docs.map((overrideDoc) => {
-        const override = overrideDoc.data();
-        const createdAt = override.createdAt?.toDate?.() as Date | undefined;
-        return {
-          id: overrideDoc.id,
-          reason: typeof override.reason === "string" ? override.reason : "",
-          approvedBy: typeof override.approvedBy === "string" ? override.approvedBy : "Owner",
-          amountDueAtApproval: asAmount(override.amountDueAtApproval),
-          createdAt: createdAt ? createdAt.toISOString() : null,
-        };
-      });
+      const payments = paymentsByReference.get(doc.id) ?? [];
+      const overrides = overridesByReference.get(doc.id) ?? [];
       const paidPaise = payments.reduce((sum, payment) => sum + (toPaise(payment.amount) ?? 0), 0);
       return {
         reference: doc.id,
@@ -96,7 +120,7 @@ export async function listPaymentOrders(limit = 100): Promise<PaymentListResult>
         payments,
         overrides,
       } satisfies PaymentOrder;
-    }));
+    });
     return { kind: "ok", orders };
   } catch (error) {
     console.error("Admin payment list failed", error);
