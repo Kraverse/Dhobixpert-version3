@@ -3,6 +3,7 @@ import { isSameOrigin } from "@/lib/auth-policy";
 import { requireAdminApi } from "@/lib/session";
 import { advanceOrderStatus } from "@/lib/admin-orders";
 import { isValidReference, normaliseReference } from "@/lib/reference";
+import { rateLimitResponse } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,6 +18,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ ref
   if (!isSameOrigin(request)) return NextResponse.json({ error: "forbidden" }, { status: 403, headers: noStore });
   const guard = await requireAdminApi(request);
   if (!guard.ok) return guard.response;
+  const limited = await rateLimitResponse(request, { key: "admin-order-status", limit: 30, windowMs: 60_000, identity: guard.user.email });
+  if (limited) return limited;
 
   const { reference } = await params;
   if (!isValidReference(reference)) {
