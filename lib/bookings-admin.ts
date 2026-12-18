@@ -9,8 +9,6 @@ export type PublicBooking = {
   stageLabel: string;
   pickupDate: string;
   pickupWindow: string;
-  lines: { name: string; qty: number; unit: string }[];
-  total: number;
   createdAt: string | null;
 };
 export type LookupResult =
@@ -19,7 +17,7 @@ export type LookupResult =
   | { kind: "not-connected" }
   | { kind: "failed" };
 
-/** Looks up one booking by reference and returns only what a customer may see. */
+/** Looks up one booking and returns the minimum fields needed for public progress tracking. */
 export async function lookupBooking(reference: string): Promise<LookupResult> {
   try {
     const store = await getAdminDb();
@@ -38,17 +36,13 @@ export async function lookupBooking(reference: string): Promise<LookupResult> {
         stageLabel: TRACK_STEPS.find((s) => s.id === stage)!.label,
         pickupDate: String(data.pickupDate ?? ""),
         pickupWindow: String(data.pickupWindow ?? ""),
-        lines: (data.lines ?? []).map((l: { name: string; qty: number; unit: string }) => ({
-          name: String(l.name),
-          qty: Number(l.qty),
-          unit: String(l.unit),
-        })),
-        total: Number(data.total ?? 0),
         createdAt: created ? created.toISOString() : null,
       },
     };
   } catch (err) {
-    console.error("Booking lookup failed", err);
+    // Do not log booking data or customer details from a failed lookup.
+    const code = (err as { code?: unknown })?.code;
+    console.error("Booking lookup failed", code ?? "unknown-error");
     return { kind: "failed" };
   }
 }
