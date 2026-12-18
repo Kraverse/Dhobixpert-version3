@@ -34,9 +34,16 @@ In Google Cloud, the authorized redirect URI must be the Supabase project's Goog
 
 Environment: the Supabase publishable key may be set as `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` or `NEXT_PUBLIC_SUPABASE_ANON_KEY` (the name used on Vercel).
 
-## Firebase scope
+## Firestore security
 
-Firebase Authentication is no longer used. Firebase remains in place for Cloud Firestore booking writes and order tracking. Keep the Firebase web configuration and service-account environment variables until those Firestore features are migrated separately.
+- Firestore is accessed only by trusted Next.js server routes using the Firebase Admin SDK.
+- Booking creation goes through `POST /api/bookings`, which calculates prices from the server-side service catalogue.
+- Tracking, customer profile operations, and admin order/payment operations also run server-side.
+- `firestore.rules` denies all browser/client reads and writes. The Firebase Admin SDK bypasses these rules.
+- Publish `firestore.rules` in Firebase Console → Firestore Database → Rules. A GitHub change does **not** publish rules to Firebase automatically.
+- Vercel Preview currently shares the production Firebase project ID. The application guard blocks Preview server access to that production project. Configure a separate non-production Firebase project and matching Admin service account before testing Firestore-backed Preview flows. Never remove the guard to make Preview work.
+
+Keep the server-side Firebase project ID and Admin service-account environment variables until Firestore is migrated away from Firebase. Do not expose the service-account JSON to browser code.
 
 ## Checks
 
