@@ -17,7 +17,7 @@ const validStage = (value: unknown): value is string => typeof value === "string
 async function ordersForDate(pickupDate: string) {
   const db = await getAdminDb();
   if (!db) return null;
-  const snap = await db.collection(BOOKINGS_COLLECTION).where("pickupDate", "==", pickupDate).get();
+  const snap = await db.collection(BOOKINGS_COLLECTION).where("pickupDate", "==", pickupDate).limit(MAX_DAILY_ORDERS + 1).get();
   if (snap.size > MAX_DAILY_ORDERS) return { tooMany: true as const, docs: [] };
   return { tooMany: false as const, docs: snap.docs };
 }
