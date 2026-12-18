@@ -4,6 +4,7 @@ import { userFromRequest } from "@/lib/session";
 import { validateProfileEdit } from "@/lib/customers";
 import { loadProfile, saveProfile } from "@/lib/customers-server";
 import { rateLimitResponse } from "@/lib/rate-limit";
+import { readJsonBody } from "@/lib/read-json-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -38,17 +39,13 @@ export async function POST(request: Request) {
   const limited = await rateLimitResponse(request, { key: "profile-write", limit: 10, windowMs: 5 * 60_000, identity: user.uid });
   if (limited) return limited;
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "invalid-body" }, { status: 400, headers: noStore });
-  }
-  if (!body || typeof body !== "object" || Array.isArray(body)) {
+  const parsed = await readJsonBody(request, 8_192);
+  if (parsed.kind === "too-large") return NextResponse.json({ error: "too-large" }, { status: 413, headers: noStore });
+  if (parsed.kind === "invalid" || !parsed.value || typeof parsed.value !== "object" || Array.isArray(parsed.value)) {
     return NextResponse.json({ error: "invalid-body" }, { status: 400, headers: noStore });
   }
 
-  const checked = validateProfileEdit(body as Record<string, unknown>);
+  const checked = validateProfileEdit(parsed.value as Record<string, unknown>);
   if (!checked.ok) {
     return NextResponse.json({ kind: "invalid", errors: checked.errors }, { status: 422, headers: noStore });
   }
