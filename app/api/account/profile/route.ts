@@ -3,6 +3,7 @@ import { isSameOrigin } from "@/lib/auth-policy";
 import { userFromRequest } from "@/lib/session";
 import { validateProfileEdit } from "@/lib/customers";
 import { loadProfile, saveProfile } from "@/lib/customers-server";
+import { rateLimitResponse } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,6 +14,8 @@ const noStore = { "Cache-Control": "no-store" };
 export async function GET(request: Request) {
   const user = await userFromRequest(request);
   if (!user) return NextResponse.json({ kind: "unauthenticated" }, { status: 401, headers: noStore });
+  const limited = await rateLimitResponse(request, { key: "profile-read", limit: 20, windowMs: 5 * 60_000, identity: user.uid });
+  if (limited) return limited;
 
   const result = await loadProfile(user.uid);
   if (result.kind === "ok") {
@@ -32,6 +35,8 @@ export async function POST(request: Request) {
   if (!isSameOrigin(request)) return NextResponse.json({ error: "forbidden" }, { status: 403, headers: noStore });
   const user = await userFromRequest(request);
   if (!user) return NextResponse.json({ error: "unauthenticated" }, { status: 401, headers: noStore });
+  const limited = await rateLimitResponse(request, { key: "profile-write", limit: 10, windowMs: 5 * 60_000, identity: user.uid });
+  if (limited) return limited;
 
   let body: unknown;
   try {

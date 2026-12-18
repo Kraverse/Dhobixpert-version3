@@ -6,6 +6,7 @@ import { getAdminDb } from "@/lib/firebase-admin";
 import { advanceOrderStatus } from "@/lib/admin-orders";
 import { nextStatus } from "@/lib/admin-orders-core";
 import { TRACK_STEPS } from "@/lib/tracking";
+import { rateLimitResponse } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -25,6 +26,8 @@ async function ordersForDate(pickupDate: string) {
 export async function GET(request: Request) {
   const guard = await requireAdminApi(request);
   if (!guard.ok) return guard.response;
+  const limited = await rateLimitResponse(request, { key: "admin-bulk-read", limit: 30, windowMs: 60_000, identity: guard.user.email });
+  if (limited) return limited;
   const date = new URL(request.url).searchParams.get("pickupDate");
   if (!validDate(date)) return NextResponse.json({ kind: "invalid" }, { status: 400, headers: noStore });
   try {
@@ -47,6 +50,8 @@ export async function POST(request: Request) {
   if (!isSameOrigin(request)) return NextResponse.json({ error: "forbidden" }, { status: 403, headers: noStore });
   const guard = await requireAdminApi(request);
   if (!guard.ok) return guard.response;
+  const limited = await rateLimitResponse(request, { key: "admin-bulk-write", limit: 5, windowMs: 60_000, identity: guard.user.email });
+  if (limited) return limited;
   let body: unknown;
   try { body = await request.json(); } catch {
     return NextResponse.json({ kind: "invalid" }, { status: 400, headers: noStore });

@@ -4,6 +4,7 @@ import { userFromRequest } from "@/lib/session";
 import { authCookieOptions } from "@/lib/supabase-auth";
 import { ensureAccount, ACCOUNT_MODE_COOKIE } from "@/lib/customers-server";
 import type { AccountMode } from "@/lib/customers";
+import { rateLimitResponse } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,6 +20,8 @@ export async function POST(request: NextRequest) {
   if (!isSameOrigin(request)) return NextResponse.json({ error: "forbidden" }, { status: 403, headers: noStore });
   const user = await userFromRequest(request);
   if (!user) return NextResponse.json({ error: "unauthenticated" }, { status: 401, headers: noStore });
+  const limited = await rateLimitResponse(request, { key: "account-retry", limit: 5, windowMs: 10 * 60_000, identity: user.uid });
+  if (limited) return limited;
 
   const mode: AccountMode = request.cookies.get(ACCOUNT_MODE_COOKIE)?.value === "signup" ? "signup" : "login";
   const account = await ensureAccount(

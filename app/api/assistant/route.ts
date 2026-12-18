@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { buildCustomerSystemPrompt, customerFallbackAnswer } from "@/lib/assistant";
+import { rateLimitResponse } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -19,6 +20,8 @@ function cleanHistory(value: unknown): ChatTurn[] {
 }
 
 export async function POST(request: Request) {
+  const limited = await rateLimitResponse(request, { key: "customer-ai", limit: 8, windowMs: 5 * 60_000 });
+  if (limited) return limited;
   let body: unknown;
   try {
     body = await request.json();

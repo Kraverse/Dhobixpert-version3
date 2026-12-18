@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/session";
 import { listRecentOrders, searchOrders } from "@/lib/admin-orders";
+import { rateLimitResponse } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,6 +14,8 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   const guard = await requireAdminApi(request);
   if (!guard.ok) return guard.response;
+  const limited = await rateLimitResponse(request, { key: "admin-orders-read", limit: 60, windowMs: 60_000, identity: guard.user.email });
+  if (limited) return limited;
   const q = new URL(request.url).searchParams.get("q");
   const result = q !== null && q.trim() !== "" ? await searchOrders(q) : await listRecentOrders();
   const status = result.kind === "ok" ? 200 : result.kind === "not-connected" ? 503 : 500;

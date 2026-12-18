@@ -9,6 +9,7 @@ import { SITE } from "@/lib/site";
 
 vi.mock("@/lib/firebase-admin", () => ({ getAdminDb: vi.fn() }));
 vi.mock("@/lib/service-catalog", () => ({ getBookingServiceCatalog: vi.fn() }));
+vi.mock("@/lib/rate-limit", () => ({ rateLimitResponse: vi.fn().mockResolvedValue(null) }));
 vi.mock("@/lib/booking-reference-server", () => ({ makeSecureReference: vi.fn(() => "DX-261218-ABCDEFGHJK") }));
 vi.mock("firebase-admin/firestore", () => ({ FieldValue: { serverTimestamp: () => "SERVER_TIMESTAMP" } }));
 
