@@ -35,6 +35,8 @@ export async function POST(request: Request) {
   if (!isSameOrigin(request)) return NextResponse.json({ error: "forbidden" }, { status: 403, headers: noStore });
   const user = await userFromRequest(request);
   if (!user) return NextResponse.json({ error: "unauthenticated" }, { status: 401, headers: noStore });
+  const limited = await rateLimitResponse(request, { key: "profile-write", limit: 10, windowMs: 5 * 60_000, identity: user.uid });
+  if (limited) return limited;
 
   let body: unknown;
   try {
