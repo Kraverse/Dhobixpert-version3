@@ -8,6 +8,7 @@ import { getAdminDb } from "@/lib/firebase-admin";
 import { getBookingServiceCatalog } from "@/lib/service-catalog";
 import { SITE } from "@/lib/site";
 import type { buildQuote } from "@/lib/pricing";
+import { rateLimitResponse } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,6 +32,8 @@ function quoteMatches(candidate: unknown, quote: ReturnType<typeof buildQuote>):
 /** Creates a booking using only server-authoritative service rates and business settings. */
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) return NextResponse.json({ kind: "forbidden" }, { status: 403, headers: noStore });
+  const limited = await rateLimitResponse(request, { key: "booking", limit: 5, windowMs: 10 * 60_000 });
+  if (limited) return limited;
   if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) {
     return NextResponse.json({ kind: "invalid-content-type" }, { status: 415, headers: noStore });
   }
