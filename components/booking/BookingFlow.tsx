@@ -4,19 +4,18 @@ import { useEffect, useRef, useState } from "react";
 import "./booking.css";
 import { EMPTY_DETAILS, type Details } from "@/lib/details";
 import { useCart } from "@/lib/cart";
-import { makeReference } from "@/lib/reference";
-import { customerOf, saveBooking } from "@/lib/bookings-db";
 import { bookingLink } from "@/lib/booking";
-import { SITE } from "@/lib/site";
+import type { buildQuote } from "@/lib/pricing";
 import { ConfirmationStep } from "./ConfirmationStep";
 import { DetailsStep } from "./DetailsStep";
 import { ReviewStep } from "./ReviewStep";
 import { PickupDayStep } from "./PickupDayStep";
 import { ServicesStep } from "./ServicesStep";
 
+type Quote = ReturnType<typeof buildQuote>;
+type BookingApiResponse = { kind?: string; reference?: string; quote?: Quote; pickupDate?: string };
 const STEPS = ["Services", "Pickup day", "Your details", "Review"] as const;
 
-/** The multi-step booking screen. Steps are added one iteration at a time. */
 export function BookingFlow({ initialDetails }: { initialDetails?: Details } = {}) {
   const starting = initialDetails ?? EMPTY_DETAILS;
   const [step, setStep] = useState(0);
@@ -26,20 +25,16 @@ export function BookingFlow({ initialDetails }: { initialDetails?: Details } = {
   const detailsEdited = useRef(false);
   const { cart, setQty, quote } = useCart();
   const [reference, setReference] = useState<string | null>(null);
+  const [confirmedQuote, setConfirmedQuote] = useState<Quote | null>(null);
+  const [priceConfirmationRequired, setPriceConfirmationRequired] = useState(false);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
 
-  // Profile lookup must never hold up the booking screen. Fetch it after the
-  // first render, and do not overwrite anything if the customer has started typing.
   useEffect(() => {
     if (initialDetails) return;
     const controller = new AbortController();
-
     fetch("/api/account/profile", { cache: "no-store", signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) return null;
-        return response.json();
-      })
+      .then(async (response) => response.ok ? response.json() : null)
       .then((data) => {
         if (!data || data.kind !== "ok" || !data.profile) return;
         const loaded: Details = {
@@ -55,7 +50,6 @@ export function BookingFlow({ initialDetails }: { initialDetails?: Details } = {
       .catch(() => {
         // Guests and temporary profile/database failures can still book normally.
       });
-
     return () => controller.abort();
   }, [initialDetails]);
 
@@ -64,41 +58,50 @@ export function BookingFlow({ initialDetails }: { initialDetails?: Details } = {
     setDetails(next);
   }
 
-  /**
-   * Save first. WhatsApp opens and the confirmation shows only after the save succeeds.
-   * A blank window is opened right away, while the click still counts as a user action,
-   * so the browser does not block it; it is sent to WhatsApp after the save.
-   */
   async function sendBooking() {
     if (sending || !pickupDate || quote.lines.length === 0) return;
     setSending(true);
     setSendError(null);
-    const ref = makeReference();
     const win = window.open("", "_blank");
-    const result = await saveBooking({
-      reference: ref,
-      status: "booked",
-      pickupDate,
-      pickupWindow: SITE.pickupWindow,
-      lines: quote.lines.map(({ id, name, unit, rate, qty, total }) => ({ id, name, unit, rate, qty, total })),
-      subtotal: quote.subtotal,
-      deliveryFee: quote.deliveryFee,
-      total: quote.total,
-      customer: customerOf(details),
-    });
-    setSending(false);
-    if (!result.ok) {
+    try {
+      const bookingCart = Object.fromEntries(quote.lines.map((line) => [line.id, line.qty]));
+      const priceFields = priceConfirmationRequired && confirmedQuote
+        ? { confirmQuote: confirmedQuote }
+        : { displayedQuote: quote };
+      const response = await fetch("/api/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        body: JSON.stringify({ cart: bookingCart, pickupDate, customer: details, ...priceFields }),
+      });
+      const result = await response.json().catch(() => ({})) as BookingApiResponse;
+
+      if (response.status === 409 && result.kind === "price-confirmation-required" && result.quote) {
+        win?.close();
+        setConfirmedQuote(result.quote);
+        setPriceConfirmationRequired(true);
+        setSendError("Our service prices have changed. Review the updated total and confirm again.");
+        return;
+      }
+      if (!response.ok || result.kind !== "ok" || !result.reference || !result.quote) {
+        win?.close();
+        setSendError(response.status === 503
+          ? "Our booking system is temporarily unavailable. Please try again shortly."
+          : "We could not save your booking. Check your details and try again.");
+        return;
+      }
+
+      setConfirmedQuote(result.quote);
+      setPriceConfirmationRequired(false);
+      if (win) win.location.href = bookingLink(result.quote, pickupDate, details);
+      setReference(result.reference);
+      setStep(4);
+    } catch {
       win?.close();
-      setSendError(
-        result.reason === "not-connected"
-          ? "Online booking is not connected on this copy of the website."
-          : "We could not reach our booking system. Check your internet connection and try again.",
-      );
-      return;
+      setSendError("Network problem. Your booking was not saved. Please try again.");
+    } finally {
+      setSending(false);
     }
-    if (win) win.location.href = bookingLink(quote, pickupDate, details);
-    setReference(ref);
-    setStep(4);
   }
 
   function startNewBooking() {
@@ -107,6 +110,8 @@ export function BookingFlow({ initialDetails }: { initialDetails?: Details } = {
     detailsEdited.current = false;
     setDetails(savedDetails ?? starting);
     setReference(null);
+    setConfirmedQuote(null);
+    setPriceConfirmationRequired(false);
     setSendError(null);
     setStep(0);
   }
@@ -115,40 +120,21 @@ export function BookingFlow({ initialDetails }: { initialDetails?: Details } = {
     <main className="flow">
       <div className="wrap narrow">
         <h1>Book a pickup</h1>
-
         {step < 4 && (
-        <ol className="booking-steps" aria-label="Booking progress">
-          {STEPS.map((label, i) => (
-            <li key={label} className={i === step ? "is-current" : i < step ? "is-done" : ""} aria-current={i === step ? "step" : undefined}>
-              <span>{i + 1}</span> {label}
-            </li>
-          ))}
-        </ol>
+          <ol className="booking-steps" aria-label="Booking progress">
+            {STEPS.map((label, i) => (
+              <li key={label} className={i === step ? "is-current" : i < step ? "is-done" : ""} aria-current={i === step ? "step" : undefined}>
+                <span>{i + 1}</span> {label}
+              </li>
+            ))}
+          </ol>
         )}
-
         {step === 0 && <ServicesStep onNext={() => setStep(1)} />}
-
-        {step === 1 && (
-          <PickupDayStep
-            value={pickupDate}
-            onChange={setPickupDate}
-            onBack={() => setStep(0)}
-            onNext={() => setStep(2)}
-          />
-        )}
-
-        {step === 2 && (
-          <DetailsStep
-            value={details}
-            onChange={updateDetails}
-            onBack={() => setStep(1)}
-            onNext={() => setStep(3)}
-          />
-        )}
-
+        {step === 1 && <PickupDayStep value={pickupDate} onChange={setPickupDate} onBack={() => setStep(0)} onNext={() => setStep(2)} />}
+        {step === 2 && <DetailsStep value={details} onChange={updateDetails} onBack={() => setStep(1)} onNext={() => setStep(3)} />}
         {step === 3 && pickupDate && (
           <ReviewStep
-            quote={quote}
+            quote={confirmedQuote ?? quote}
             pickupDate={pickupDate}
             details={details}
             onEdit={setStep}
@@ -156,18 +142,12 @@ export function BookingFlow({ initialDetails }: { initialDetails?: Details } = {
             onSend={sendBooking}
             sending={sending}
             sendError={sendError}
+            priceConfirmationRequired={priceConfirmationRequired}
           />
         )}
-
-        {step === 4 && reference && pickupDate && (
-          <ConfirmationStep
-            reference={reference}
-            pickupDate={pickupDate}
-            quote={quote}
-            onNewBooking={startNewBooking}
-          />
+        {step === 4 && reference && pickupDate && confirmedQuote && (
+          <ConfirmationStep reference={reference} pickupDate={pickupDate} quote={confirmedQuote} onNewBooking={startNewBooking} />
         )}
-
       </div>
     </main>
   );

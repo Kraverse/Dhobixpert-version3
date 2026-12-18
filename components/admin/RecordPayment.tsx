@@ -40,7 +40,7 @@ export function RecordPayment({ reference, due }: { reference: string; due: numb
   if (due <= 0) return <span className="admin-small">Fully paid</span>;
   return (
     <form onSubmit={submit} className="payment-entry-form">
-      <label>Amount (₹)<input type="number" min="1" max={due} step="1" required value={amount} onChange={(event) => setAmount(event.target.value)} /></label>
+      <label>Amount (₹)<input type="number" min="0.01" max={due} step="0.01" required value={amount} onChange={(event) => setAmount(event.target.value)} /></label>
       <label>Method<select value={method} onChange={(event) => setMethod(event.target.value as typeof method)}>
         <option value="cod">Cash (COD)</option><option value="upi">UPI</option><option value="online">Online</option>
       </select></label>

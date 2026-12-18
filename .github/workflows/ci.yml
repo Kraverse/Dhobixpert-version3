@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - fix/es256-session-verification
+      - security/phase-1-server-booking
 
 permissions:
   contents: read
@@ -25,3 +26,5 @@ jobs:
         run: npm ci
       - name: Typecheck and test
         run: npm run check
+      - name: Production build
+        run: npm run build
