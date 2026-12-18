@@ -4,6 +4,7 @@ import { requireAdminApi } from "@/lib/session";
 import { getManagedServiceCatalog, saveManagedServiceCatalog } from "@/lib/service-catalog";
 import { validateServiceSettings } from "@/lib/service-catalog-core";
 import { rateLimitResponse } from "@/lib/rate-limit";
+import { readJsonBody } from "@/lib/read-json-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,11 +27,12 @@ export async function POST(request: Request) {
   const limited = await rateLimitResponse(request, { key: "admin-services-write", limit: 10, windowMs: 60_000, identity: guard.user.email });
   if (limited) return limited;
 
-  let body: unknown;
-  try { body = await request.json(); } catch {
+  const parsed = await readJsonBody(request, 32_768);
+  if (parsed.kind === "too-large") return NextResponse.json({ kind: "too-large" }, { status: 413, headers: noStore });
+  if (parsed.kind === "invalid" || !parsed.value || typeof parsed.value !== "object" || Array.isArray(parsed.value)) {
     return NextResponse.json({ kind: "invalid" }, { status: 400, headers: noStore });
   }
-  const settings = (body as { services?: unknown } | null)?.services;
+  const settings = (parsed.value as { services?: unknown }).services;
   if (!validateServiceSettings(settings)) {
     return NextResponse.json({ kind: "invalid" }, { status: 422, headers: noStore });
   }
