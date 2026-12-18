@@ -215,3 +215,12 @@
 @media (max-width: 1100px) { .db-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .db-stages { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 860px) { .db-mid { grid-template-columns: 1fr; } }
 @media (max-width: 560px) { .db-kpis { grid-template-columns: 1fr; } .db-stages { grid-template-columns: repeat(2, minmax(0, 1fr)); } .db-bars { height: 150px; gap: 4px; } }
+
+
+/* Improve sidebar navigation contrast, especially on the selected page. */
+.admin-sidebar .admin-sidenav a { color: #17365f !important; }
+.admin-sidebar .admin-sidenav a[aria-current="page"],
+.admin-sidebar .admin-sidenav a[aria-current="page"] :is(span, svg, path) { color: #ffffff !important; }
+.admin-sidebar .admin-sidenav a[aria-current="page"] svg { stroke: #ffffff !important; }
+.admin-sidebar .admin-sidenav a:focus-visible { outline: 3px solid #f36b1d; outline-offset: 2px; }
+.admin-sidebar .admin-sidenav a:hover:not([aria-current="page"]) { color: #084387 !important; background: #eaf1f9; }
