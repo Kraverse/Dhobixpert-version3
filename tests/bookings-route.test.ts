@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/bookings/route";
 import { getAdminDb } from "@/lib/firebase-admin";
-import { getManagedServiceCatalog } from "@/lib/service-catalog";
+import { getBookingServiceCatalog } from "@/lib/service-catalog";
 import { defaultServiceCatalog } from "@/lib/service-catalog-core";
 import { buildQuote } from "@/lib/pricing";
 import { upcomingPickupDays } from "@/lib/schedule";
 import { SITE } from "@/lib/site";
 
 vi.mock("@/lib/firebase-admin", () => ({ getAdminDb: vi.fn() }));
-vi.mock("@/lib/service-catalog", () => ({ getManagedServiceCatalog: vi.fn() }));
+vi.mock("@/lib/service-catalog", () => ({ getBookingServiceCatalog: vi.fn() }));
 vi.mock("@/lib/booking-reference-server", () => ({ makeSecureReference: vi.fn(() => "DX-261218-ABCDEFGHJK") }));
 vi.mock("firebase-admin/firestore", () => ({ FieldValue: { serverTimestamp: () => "SERVER_TIMESTAMP" } }));
 
@@ -30,14 +30,14 @@ describe("POST /api/bookings", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(getManagedServiceCatalog).mockResolvedValue({ kind: "ok", services });
+    vi.mocked(getBookingServiceCatalog).mockResolvedValue({ kind: "ok", services });
     vi.mocked(getAdminDb).mockResolvedValue({ collection } as never);
   });
 
   it("rejects cross-origin requests", async () => {
     const response = await POST(request({}, { origin: "https://attacker.example" }));
     expect(response.status).toBe(403);
-    expect(getManagedServiceCatalog).not.toHaveBeenCalled();
+    expect(getBookingServiceCatalog).not.toHaveBeenCalled();
   });
 
   it("rejects non-JSON and oversized bodies", async () => {
@@ -47,7 +47,7 @@ describe("POST /api/bookings", () => {
   });
 
   it("fails closed when the authoritative catalogue is unavailable", async () => {
-    vi.mocked(getManagedServiceCatalog).mockResolvedValue({ kind: "failed" });
+    vi.mocked(getBookingServiceCatalog).mockResolvedValue({ kind: "failed" });
     const response = await POST(request({ cart, pickupDate, customer, displayedQuote: quote }));
     expect(response.status).toBe(503);
     expect(getAdminDb).not.toHaveBeenCalled();

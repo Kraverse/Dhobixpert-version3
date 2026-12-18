@@ -5,7 +5,7 @@ import { validateBookingInput } from "@/lib/booking-core";
 import { BOOKINGS_COLLECTION, type BookingRecord } from "@/lib/bookings-schema";
 import { makeSecureReference } from "@/lib/booking-reference-server";
 import { getAdminDb } from "@/lib/firebase-admin";
-import { getManagedServiceCatalog } from "@/lib/service-catalog";
+import { getBookingServiceCatalog } from "@/lib/service-catalog";
 import { SITE } from "@/lib/site";
 import type { buildQuote } from "@/lib/pricing";
 
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ kind: "invalid-body" }, { status: 400, headers: noStore });
   }
 
-  const catalogue = await getManagedServiceCatalog();
+  const catalogue = await getBookingServiceCatalog();
   if (catalogue.kind !== "ok") return NextResponse.json({ kind: "catalogue-unavailable" }, { status: 503, headers: noStore });
   const checked = validateBookingInput(raw, catalogue.services);
   if (!checked.ok) return NextResponse.json({ kind: checked.reason }, { status: 422, headers: noStore });
