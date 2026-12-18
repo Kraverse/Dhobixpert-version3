@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { isSameOrigin } from "@/lib/auth-policy";
 import { requireAdminApi } from "@/lib/session";
-import { recordOrderPayment, type PaymentMethod } from "@/lib/admin-payments";
+import { recordOrderPayment, isValidPaymentRequestId, type PaymentMethod } from "@/lib/admin-payments";
 import { isValidReference, normaliseReference } from "@/lib/reference";
 import { rateLimitResponse } from "@/lib/rate-limit";
 import { readJsonBody } from "@/lib/read-json-body";
@@ -22,8 +22,9 @@ export async function POST(request: Request) {
   if (parsed.kind === "invalid" || !parsed.value || typeof parsed.value !== "object" || Array.isArray(parsed.value)) {
     return NextResponse.json({ kind: "invalid" }, { status: 400, headers: noStore });
   }
-  const input = parsed.value as { reference?: unknown; amount?: unknown; method?: unknown; note?: unknown };
+  const input = parsed.value as { reference?: unknown; requestId?: unknown; amount?: unknown; method?: unknown; note?: unknown };
   if (typeof input.reference !== "string" || !isValidReference(input.reference)
+    || !isValidPaymentRequestId(input.requestId)
     || typeof input.amount !== "number"
     || (input.method !== "cod" && input.method !== "upi" && input.method !== "online")
     || (input.note !== undefined && typeof input.note !== "string")) {
@@ -32,6 +33,7 @@ export async function POST(request: Request) {
 
   const result = await recordOrderPayment({
     reference: normaliseReference(input.reference),
+    requestId: input.requestId,
     amount: input.amount,
     method: input.method as PaymentMethod,
     note: typeof input.note === "string" ? input.note.trim() : "",
@@ -39,7 +41,7 @@ export async function POST(request: Request) {
   });
   const status = result.kind === "ok" ? 200
     : result.kind === "not-found" ? 404
-    : result.kind === "overpayment" ? 409
+    : result.kind === "overpayment" || result.kind === "idempotency-conflict" ? 409
     : result.kind === "invalid" ? 422
     : result.kind === "not-connected" ? 503 : 500;
   return NextResponse.json(result, { status, headers: noStore });
