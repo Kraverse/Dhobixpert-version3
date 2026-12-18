@@ -5,6 +5,7 @@ import { summarizeOrders, groupForPickups, type AdminOrder } from "@/lib/admin-o
 import { TRACK_STEPS } from "@/lib/tracking";
 import { formatRupees } from "@/lib/pricing";
 import { AdminShell } from "@/components/admin/AdminShell";
+import { AdminAssistant } from "@/components/admin/AdminAssistant";
 
 export const metadata: Metadata = { title: "Dashboard · Admin", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -21,6 +22,7 @@ export default async function AdminHome() {
   return (
     <AdminShell email={user.email} current="home">
       <h1>Dashboard</h1>
+      <AdminAssistant />
       {result.kind !== "ok" ? (
         <div className="admin-notice" role="status">
           {result.kind === "not-connected"
