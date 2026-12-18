@@ -1,0 +1,20 @@
+.admin-ai { margin: 18px 0 22px; padding: 18px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--white); }
+.admin-ai-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.admin-ai-eyebrow { margin: 0 0 5px; color: var(--orange); font-size: 11px; font-weight: 800; letter-spacing: .12em; }
+.admin-ai-heading h2 { margin: 0; color: var(--navy); font-size: 20px; }
+.admin-ai-description { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+.admin-ai-live { border-radius: 999px; padding: 5px 10px; background: var(--tint); color: var(--navy); font-size: 11px; font-weight: 700; white-space: nowrap; }
+.admin-ai-body { display: flex; flex-direction: column; gap: 9px; max-height: 280px; overflow-y: auto; padding: 14px 2px; margin-top: 8px; }
+.admin-ai-message { max-width: min(90%, 720px); padding: 10px 13px; border-radius: 12px; font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.admin-ai-bot { align-self: flex-start; background: var(--soft); color: var(--ink); }
+.admin-ai-user { align-self: flex-end; background: var(--navy); color: white; }
+.admin-ai-starters { display: flex; flex-wrap: wrap; gap: 7px; margin: 2px 0 12px; }
+.admin-ai-starters button { border: 1px solid var(--line); border-radius: 999px; padding: 6px 10px; background: white; color: var(--navy); font: inherit; font-size: 12px; cursor: pointer; }
+.admin-ai-starters button:disabled { opacity: .55; cursor: default; }
+.admin-ai-form { display: flex; gap: 8px; }
+.admin-ai-form input { min-width: 0; flex: 1; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font: inherit; font-size: 14px; }
+.admin-ai-form button { border: 0; border-radius: 8px; padding: 0 17px; background: var(--orange); color: white; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.admin-ai-form button:disabled { opacity: .55; cursor: default; }
+.admin-ai-error { margin: 0 0 8px; color: var(--bad); font-size: 12px; }
+.admin-ai-footnote { margin: 8px 0 0; color: var(--muted); font-size: 11px; }
+@media (max-width: 560px) { .admin-ai { padding: 13px; } .admin-ai-form button { padding-inline: 12px; } }
