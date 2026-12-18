@@ -1,20 +1,23 @@
 "use client";
 
 import { useState, type ComponentType } from "react";
-import "./assistant.css";
 
 type AssistantProps = { initialOpen?: boolean };
 
 export function AssistantLoader() {
   const [Assistant, setAssistant] = useState<ComponentType<AssistantProps> | null>(null);
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   async function openAssistant() {
     if (Assistant || loading) return;
     setLoading(true);
+    setFailed(false);
     try {
       const module = await import("./Assistant");
       setAssistant(() => module.Assistant);
+    } catch {
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -23,15 +26,17 @@ export function AssistantLoader() {
   if (Assistant) return <Assistant initialOpen />;
 
   return (
-    <button
-      type="button"
-      className="assistant-toggle"
-      onClick={() => void openAssistant()}
-      disabled={loading}
-      aria-label="Open DhobiXpert assistant"
-    >
-      <span aria-hidden="true">✦</span>
-      <span>{loading ? "Loading assistant…" : "Ask DhobiXpert"}</span>
-    </button>
+    <div className="assistant">
+      <button
+        type="button"
+        className="assistant-toggle"
+        onClick={() => void openAssistant()}
+        disabled={loading}
+        aria-expanded="false"
+        aria-label="Open DhobiXpert assistant"
+      >
+        <span>{loading ? "Loading assistant…" : failed ? "Try assistant again" : "Ask DhobiXpert"}</span>
+      </button>
+    </div>
   );
 }
