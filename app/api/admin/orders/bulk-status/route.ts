@@ -50,6 +50,8 @@ export async function POST(request: Request) {
   if (!isSameOrigin(request)) return NextResponse.json({ error: "forbidden" }, { status: 403, headers: noStore });
   const guard = await requireAdminApi(request);
   if (!guard.ok) return guard.response;
+  const limited = await rateLimitResponse(request, { key: "admin-bulk-write", limit: 5, windowMs: 60_000, identity: guard.user.email });
+  if (limited) return limited;
   let body: unknown;
   try { body = await request.json(); } catch {
     return NextResponse.json({ kind: "invalid" }, { status: 400, headers: noStore });
