@@ -22,6 +22,25 @@ describe("server-side booking validation and quote", () => {
     expect(validateBookingInput(validInput({ total: 0 }), defaultServiceCatalog(), now)).toMatchObject({ ok: false, reason: "invalid-input" });
     expect(validateBookingInput(validInput({ rate: 1 }), defaultServiceCatalog(), now)).toMatchObject({ ok: false, reason: "invalid-input" });
   });
+  it("accepts a custom service from the server catalogue and prices it server-side", () => {
+    const services = [...defaultServiceCatalog(), {
+      id: "sofa-cleaning", name: "Sofa Cleaning", rate: 499, unit: "piece" as const,
+      note: "Deep sofa cleaning", examples: "Sofas", photo: "", glyph: "", enabled: true,
+    }];
+    const result = validateBookingInput(validInput({ cart: { "sofa-cleaning": 2 } }), services, now);
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.value.quote.lines).toMatchObject([
+      { id: "sofa-cleaning", name: "Sofa Cleaning", rate: 499, qty: 2, total: 998 },
+    ]);
+  });
+  it("rejects an archived or disabled custom service", () => {
+    const services = [...defaultServiceCatalog(), {
+      id: "sofa-cleaning", name: "Sofa Cleaning", rate: 499, unit: "piece" as const,
+      note: "Deep sofa cleaning", examples: "Sofas", photo: "", glyph: "", enabled: false, archived: true,
+    }];
+    expect(validateBookingInput(validInput({ cart: { "sofa-cleaning": 1 } }), services, now))
+      .toMatchObject({ ok: false, reason: "invalid-service" });
+  });
   it("rejects unknown and disabled services", () => {
     expect(validateBookingInput(validInput({ cart: { forged: 1 } }), defaultServiceCatalog(), now)).toMatchObject({ ok: false, reason: "invalid-service" });
     const disabled = defaultServiceCatalog().map((service) => service.id === "wash-fold" ? { ...service, enabled: false } : service);
