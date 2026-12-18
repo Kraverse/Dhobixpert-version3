@@ -44,7 +44,7 @@ async function buildAdminContext() {
 
   const orders = docs.map((doc) => {
     const data = doc.data();
-    const phone = String(data.customer?.phone ?? "").replace(/\\D/g, "").slice(-10);
+    const phone = String(data.customer?.phone ?? "").replace(/\D/g, "").slice(-10);
     if (phone.length === 10) uniqueCustomerPhones.add(phone);
     else bookingsWithoutCustomerPhone += 1;
 
