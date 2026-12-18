@@ -1,5 +1,5 @@
 import "server-only";
-import { BOOKINGS_COLLECTION } from "./bookings-db";
+import { BOOKINGS_COLLECTION } from "./bookings-schema";
 import { getAdminDb } from "./firebase-admin";
 import { decideStatusChange, matchesOrderText, parseOrderQuery, toAdminOrder, type AdminOrder } from "./admin-orders-core";
 

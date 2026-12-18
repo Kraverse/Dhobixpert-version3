@@ -1,6 +1,6 @@
 /**
  * Pure order rules for the admin dashboard. No Firebase imports, so these are unit-tested.
- * Booking documents come from the "bookings" collection (see lib/bookings-db.ts).
+ * Booking documents come from the "bookings" collection (see lib/bookings-schema.ts).
  */
 import { TRACK_STEPS } from "./tracking";
 
@@ -230,7 +230,7 @@ export function windowStartDay(today: string, days: number): string {
 export const ANALYTICS_ROW_LIMIT = 2000;
 
 /** Booking references look like DX-261215-K7M2 (see firestore.rules). */
-const REFERENCE_PATTERN = /^DX-\d{6}-[A-Z2-9]{4}$/;
+const REFERENCE_PATTERN = /^DX-\d{6}-(?:[A-Z2-9]{4}|[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{10})$/;
 
 /** Longest search text accepted. Longer input is cut, never rejected with an error. */
 export const MAX_ORDER_QUERY_LENGTH = 100;

@@ -13,6 +13,10 @@ describe("parseOrderQuery", () => {
     expect(parseOrderQuery(" dx-261215-k7m2 ")).toEqual({ kind: "reference", reference: "DX-261215-K7M2" });
   });
 
+  it("recognises new secure 10-character references for exact lookup", () => {
+    expect(parseOrderQuery("dx-261218-abcdefghjk")).toEqual({ kind: "reference", reference: "DX-261218-ABCDEFGHJK" });
+  });
+
   it("does not treat a partial reference as an exact reference", () => {
     expect(parseOrderQuery("DX-2612").kind).toBe("text");
   });
