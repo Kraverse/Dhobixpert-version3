@@ -28,7 +28,7 @@ describe("dynamic service catalogue", () => {
     const settings = settingMap();
     settings["sofa-cleaning"] = {
       rate: 499, enabled: false, archived: true,
-      service: { id: "sofa-cleaning", name: "Sofa Cleaning", unit: "piece", note: "Deep sofa cleaning", examples: "Sofas and cushions" },
+      service: { id: "sofa-cleaning", name: "Sofa Cleaning", unit: "piece", note: "Deep sofa cleaning", examples: "Sofas and cushions", photo: "", glyph: "" },
     };
     expect(validateServiceSettings(settings)).toBe(true);
     expect(mergeServiceSettings(settings).find((service) => service.id === "sofa-cleaning")).toMatchObject({ archived: true, enabled: false });
@@ -37,16 +37,16 @@ describe("dynamic service catalogue", () => {
     const settings = settingMap();
     settings["wash-fold"] = {
       rate: 85, enabled: true,
-      service: { id: "wash-fold", name: "   ", unit: "kg", note: "Washed", examples: "Clothes" },
+      service: { id: "wash-fold", name: "   ", unit: "kg", note: "Washed", examples: "Clothes", photo: "", glyph: "" },
     };
     expect(validateServiceSettings(settings)).toBe(false);
   });
   it("rejects duplicate service names and invalid units", () => {
     const duplicate = settingMap();
-    duplicate["dry-clean"] = { rate: 149, enabled: true, service: { id: "dry-clean", name: "Wash & Fold", unit: "piece", note: "Delicate clothing", examples: "Shirts" } };
+    duplicate["dry-clean"] = { rate: 149, enabled: true, service: { id: "dry-clean", name: "Wash & Fold", unit: "piece", note: "Delicate clothing", examples: "Shirts", photo: "", glyph: "" } };
     expect(validateServiceSettings(duplicate)).toBe(false);
     const invalid = settingMap();
-    invalid["sofa-cleaning"] = { rate: 499, enabled: true, service: { id: "sofa-cleaning", name: "Sofa Cleaning", unit: "seat" as never, note: "Deep sofa cleaning", examples: "Sofas" } };
+    invalid["sofa-cleaning"] = { rate: 499, enabled: true, service: { id: "sofa-cleaning", name: "Sofa Cleaning", unit: "seat" as never, note: "Deep sofa cleaning", examples: "Sofas", photo: "", glyph: "" } };
     expect(validateServiceSettings(invalid)).toBe(false);
   });
 });
