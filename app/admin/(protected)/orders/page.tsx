@@ -7,6 +7,7 @@ import { formatRupees } from "@/lib/pricing";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { StatusControl } from "@/components/admin/StatusControl";
 import { nextStatus } from "@/lib/admin-orders-core";
+import { BulkDailyStatus } from "@/components/admin/BulkDailyStatus";
 
 export const metadata: Metadata = { title: "Orders · Admin", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -29,6 +30,7 @@ export default async function OrdersPage({
     <AdminShell email={user.email} current="orders">
       <h1>Orders</h1>
       <p className="admin-small">Latest 100 bookings, newest first. Move an order to its next stage with the button in the last column.</p>
+      <BulkDailyStatus initialDate={new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date())} />
       <form method="get" className="admin-filters" role="search" style={{ marginTop: 12 }}>
         <input
           name="q"
