@@ -43,13 +43,15 @@ export function validateServiceSettings(value: unknown): value is Record<string,
     const normalizedName = name.trim().toLocaleLowerCase("en-IN");
     if (names.has(normalizedName)) return false;
     names.add(normalizedName);
-    if (!SERVICES.some((service) => service.id === id)) {
-      const service = item.service;
-      if (!service || typeof service !== "object" || Array.isArray(service)) return false;
-      const s = service as Record<string, unknown>;
-      if (!validText(s.name, 60) || !validUnit(s.unit) || !validText(s.note, 120) || !validText(s.examples, 180)) return false;
+    if (item.service !== undefined) {
+      if (!item.service || typeof item.service !== "object" || Array.isArray(item.service)) return false;
+      const s = item.service as Record<string, unknown>;
+      if ((s.id !== undefined && s.id !== id) || !validText(s.name, 60) || !validUnit(s.unit)
+        || !validText(s.note, 120) || !validText(s.examples, 180)) return false;
       if (s.photo !== undefined && (typeof s.photo !== "string" || s.photo.length > 500)) return false;
       if (s.glyph !== undefined && (typeof s.glyph !== "string" || s.glyph.length > 300)) return false;
+    } else if (!SERVICES.some((service) => service.id === id)) {
+      return false;
     }
   }
   return SERVICES.every((service) => ids.has(service.id));
