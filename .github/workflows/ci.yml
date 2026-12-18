@@ -9,6 +9,7 @@ on:
       - security/phase-1-server-booking
       - security/phase-2-rate-limits
       - security/phase-3-headers-audit
+      - security/phase-4-vitest-upgrade
 
 permissions:
   contents: read
