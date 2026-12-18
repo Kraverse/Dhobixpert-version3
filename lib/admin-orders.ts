@@ -1,7 +1,7 @@
 import "server-only";
 import { BOOKINGS_COLLECTION } from "./bookings-schema";
 import { getAdminDb } from "./firebase-admin";
-import { decideStatusChange, matchesOrderText, parseOrderQuery, toAdminOrder, type AdminOrder } from "./admin-orders-core";
+import { calculateAmountDue, decideStatusChange, matchesOrderText, parseOrderQuery, toAdminOrder, type AdminOrder } from "./admin-orders-core";
 
 /**
  * Reads bookings for the admin dashboard with the Firebase Admin SDK (server only).
@@ -63,12 +63,10 @@ export async function advanceOrderStatus(reference: string, from: string, to: st
       if (decision.kind === "conflict") return { kind: "conflict", current: decision.current };
       if (to === "delivered") {
         const payments = await tx.get(ref.collection("payments"));
-        const paid = payments.docs.reduce((sum, payment) => {
-          const amount = payment.data().amount;
-          return sum + (typeof amount === "number" && Number.isFinite(amount) ? amount : 0);
-        }, 0);
-        const total = snap.data()?.total;
-        const due = Math.max(0, (typeof total === "number" ? total : 0) - paid);
+        const due = calculateAmountDue(
+          snap.data()?.total,
+          payments.docs.map((payment) => payment.data().amount),
+        );
         if (due > 0 && !paymentOverride) return { kind: "payment-required", due };
         if (due > 0 && paymentOverride) {
           tx.create(ref.collection("paymentOverrides").doc(), {

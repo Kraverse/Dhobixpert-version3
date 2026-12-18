@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchesOrderText, parseOrderQuery, toAdminOrder, MAX_ORDER_QUERY_LENGTH } from "@/lib/admin-orders-core";
+import { calculateAmountDue, matchesOrderText, parseOrderQuery, toAdminOrder, MAX_ORDER_QUERY_LENGTH } from "@/lib/admin-orders-core";
 
 const base = (customer: Record<string, unknown>) =>
   toAdminOrder("DX-261215-K7M2", { status: "booked", customer, lines: [], total: 0 }, null);
@@ -38,6 +38,14 @@ describe("parseOrderQuery", () => {
   it("cuts overlong input instead of failing", () => {
     const q = parseOrderQuery("a".repeat(500));
     expect(q.kind === "text" && q.text.length).toBe(MAX_ORDER_QUERY_LENGTH);
+  });
+});
+
+describe("calculateAmountDue", () => {
+  it("uses paise for fractional totals and payments", () => {
+    expect(calculateAmountDue(127.5, [127])).toBe(0.5);
+    expect(calculateAmountDue(127.5, [127.5])).toBe(0);
+    expect(calculateAmountDue(127.5, [100, 27.49])).toBe(0.01);
   });
 });
 

@@ -7,7 +7,7 @@ import { makeSecureReference } from "@/lib/booking-reference-server";
 import { getAdminDb } from "@/lib/firebase-admin";
 import { getManagedServiceCatalog } from "@/lib/service-catalog";
 import { SITE } from "@/lib/site";
-import { buildQuote } from "@/lib/pricing";
+import type { buildQuote } from "@/lib/pricing";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

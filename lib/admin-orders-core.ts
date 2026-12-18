@@ -51,6 +51,16 @@ export function toAdminOrder(reference: string, data: Record<string, unknown>, c
   };
 }
 
+/** Calculates remaining booking due using integer paise to avoid floating-point payment errors. */
+export function calculateAmountDue(total: unknown, paidAmounts: readonly unknown[]): number {
+  const paise = (value: unknown) => typeof value === "number" && Number.isFinite(value) && value >= 0
+    ? Math.round(value * 100)
+    : 0;
+  const totalPaise = paise(total);
+  const paidPaise = paidAmounts.reduce((sum, amount) => sum + paise(amount), 0);
+  return Math.max(0, totalPaise - paidPaise) / 100;
+}
+
 export type OrderSummary = {
   count: number;
   revenue: number;
