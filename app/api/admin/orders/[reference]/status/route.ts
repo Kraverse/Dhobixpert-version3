@@ -4,6 +4,7 @@ import { requireAdminApi } from "@/lib/session";
 import { advanceOrderStatus } from "@/lib/admin-orders";
 import { isValidReference, normaliseReference } from "@/lib/reference";
 import { rateLimitResponse } from "@/lib/rate-limit";
+import { readJsonBody } from "@/lib/read-json-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,13 +27,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ ref
     return NextResponse.json({ kind: "invalid" }, { status: 400, headers: noStore });
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
+  const parsed = await readJsonBody(request, 4_096);
+  if (parsed.kind === "too-large") return NextResponse.json({ kind: "too-large" }, { status: 413, headers: noStore });
+  if (parsed.kind === "invalid" || !parsed.value || typeof parsed.value !== "object" || Array.isArray(parsed.value)) {
     return NextResponse.json({ kind: "invalid" }, { status: 400, headers: noStore });
   }
-  const input = (body ?? {}) as { from?: unknown; to?: unknown; overrideReason?: unknown };
+  const input = parsed.value as { from?: unknown; to?: unknown; overrideReason?: unknown };
   if (typeof input.from !== "string" || typeof input.to !== "string") {
     return NextResponse.json({ kind: "invalid" }, { status: 400, headers: noStore });
   }
