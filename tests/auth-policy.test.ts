@@ -14,6 +14,7 @@ import {
 describe("admin allowlist", () => {
   it("accepts the approved verified admin email", () => {
     expect(isAllowlistedAdmin("katkekartik07@gmail.com", true)).toBe(true);
+    expect(isAllowlistedAdmin("dhobixpert@gmail.com", true)).toBe(true);
   });
   it("ignores case and surrounding spaces in the email", () => {
     expect(isAllowlistedAdmin("  KatkeKartik07@Gmail.com ", true)).toBe(true);
@@ -36,6 +37,7 @@ describe("admin allowlist", () => {
 describe("owner allowlist", () => {
   it("allows the verified owner account", () => {
     expect(isAllowlistedOwner("katkekartik07@gmail.com", true)).toBe(true);
+    expect(isAllowlistedOwner("dhobixpert@gmail.com", true)).toBe(true);
   });
   it("normalizes owner email casing and whitespace", () => {
     expect(isAllowlistedOwner("  KatkeKartik07@Gmail.com ", true)).toBe(true);
@@ -58,6 +60,7 @@ describe("login decisions", () => {
   });
   it("lets the approved admin into the admin portal", () => {
     expect(decideLogin("admin", { email: "katkekartik07@gmail.com", emailVerified: true })).toEqual({ ok: true, isAdmin: true });
+    expect(decideLogin("admin", { email: "dhobixpert@gmail.com", emailVerified: true })).toEqual({ ok: true, isAdmin: true });
   });
   it("refuses unverified emails on both portals", () => {
     expect(decideLogin("customer", { email: "asha@example.com", emailVerified: false })).toEqual({ ok: false, reason: "unverified-email" });
