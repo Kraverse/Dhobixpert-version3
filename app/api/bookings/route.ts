@@ -7,17 +7,20 @@ import { makeSecureReference } from "@/lib/booking-reference-server";
 import { getAdminDb } from "@/lib/firebase-admin";
 import { getManagedServiceCatalog } from "@/lib/service-catalog";
 import { SITE } from "@/lib/site";
+import { buildQuote } from "@/lib/pricing";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const noStore = { "Cache-Control": "no-store" };
 
-function quoteMatches(candidate: unknown, quote: ReturnType<typeof import("@/lib/pricing").buildQuote>): boolean {
+function quoteMatches(candidate: unknown, quote: ReturnType<typeof buildQuote>): boolean {
   if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) return false;
   const value = candidate as Record<string, unknown>;
-  if (value.subtotal !== quote.subtotal || value.deliveryFee !== quote.deliveryFee || value.total !== quote.total || !Array.isArray(value.lines) || value.lines.length !== quote.lines.length) return false;
+  if (value.subtotal !== quote.subtotal || value.deliveryFee !== quote.deliveryFee
+    || value.total !== quote.total || !Array.isArray(value.lines) || value.lines.length !== quote.lines.length) return false;
+  const lines = value.lines;
   return quote.lines.every((line, index) => {
-    const item = value.lines[index];
+    const item = lines[index];
     if (!item || typeof item !== "object" || Array.isArray(item)) return false;
     const row = item as Record<string, unknown>;
     return row.id === line.id && row.name === line.name && row.unit === line.unit
@@ -55,16 +58,31 @@ export async function POST(request: Request) {
   const db = await getAdminDb();
   if (!db) return NextResponse.json({ kind: "database-unavailable" }, { status: 503, headers: noStore });
   const record: Omit<BookingRecord, "reference"> = {
-    status: "booked", pickupDate: checked.value.pickupDate, pickupWindow: SITE.pickupWindow,
+    status: "booked",
+    pickupDate: checked.value.pickupDate,
+    pickupWindow: SITE.pickupWindow,
     lines: quote.lines.map(({ id, name, unit, rate, qty, total }) => ({ id, name, unit, rate, qty, total })),
-    subtotal: quote.subtotal, deliveryFee: quote.deliveryFee, total: quote.total, customer: checked.value.customer,
+    subtotal: quote.subtotal,
+    deliveryFee: quote.deliveryFee,
+    total: quote.total,
+    customer: checked.value.customer,
   };
 
   for (let attempt = 0; attempt < 5; attempt++) {
     const reference = makeSecureReference();
     try {
-      await db.collection(BOOKINGS_COLLECTION).doc(reference).create({ reference, ...record, createdAt: FieldValue.serverTimestamp() });
-      return NextResponse.json({ kind: "ok", reference, quote, pickupDate: checked.value.pickupDate, pickupWindow: SITE.pickupWindow }, { headers: noStore });
+      await db.collection(BOOKINGS_COLLECTION).doc(reference).create({
+        reference,
+        ...record,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+      return NextResponse.json({
+        kind: "ok",
+        reference,
+        quote,
+        pickupDate: checked.value.pickupDate,
+        pickupWindow: SITE.pickupWindow,
+      }, { headers: noStore });
     } catch (error) {
       const code = (error as { code?: unknown })?.code;
       if (code === 6 || code === "already-exists") continue;
