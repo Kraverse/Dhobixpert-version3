@@ -7,6 +7,7 @@ import { advanceOrderStatus } from "@/lib/admin-orders";
 import { nextStatus } from "@/lib/admin-orders-core";
 import { TRACK_STEPS } from "@/lib/tracking";
 import { rateLimitResponse } from "@/lib/rate-limit";
+import { readJsonBody } from "@/lib/read-json-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -52,11 +53,12 @@ export async function POST(request: Request) {
   if (!guard.ok) return guard.response;
   const limited = await rateLimitResponse(request, { key: "admin-bulk-write", limit: 5, windowMs: 60_000, identity: guard.user.email });
   if (limited) return limited;
-  let body: unknown;
-  try { body = await request.json(); } catch {
+  const parsed = await readJsonBody(request, 4_096);
+  if (parsed.kind === "too-large") return NextResponse.json({ kind: "too-large" }, { status: 413, headers: noStore });
+  if (parsed.kind === "invalid" || !parsed.value || typeof parsed.value !== "object" || Array.isArray(parsed.value)) {
     return NextResponse.json({ kind: "invalid" }, { status: 400, headers: noStore });
   }
-  const input = (body ?? {}) as { pickupDate?: unknown; mode?: unknown; targetStatus?: unknown };
+  const input = parsed.value as { pickupDate?: unknown; mode?: unknown; targetStatus?: unknown };
   if (!validDate(input.pickupDate) || (input.mode !== "next" && input.mode !== "set") ||
       (input.mode === "set" && !validStage(input.targetStatus))) {
     return NextResponse.json({ kind: "invalid" }, { status: 400, headers: noStore });
