@@ -33,6 +33,14 @@ describe("dynamic service catalogue", () => {
     expect(validateServiceSettings(settings)).toBe(true);
     expect(mergeServiceSettings(settings).find((service) => service.id === "sofa-cleaning")).toMatchObject({ archived: true, enabled: false });
   });
+  it("rejects malformed edited metadata for built-in services", () => {
+    const settings = settingMap();
+    settings["wash-fold"] = {
+      rate: 85, enabled: true,
+      service: { id: "wash-fold", name: "   ", unit: "kg", note: "Washed", examples: "Clothes" },
+    };
+    expect(validateServiceSettings(settings)).toBe(false);
+  });
   it("rejects duplicate service names and invalid units", () => {
     const duplicate = settingMap();
     duplicate["dry-clean"] = { rate: 149, enabled: true, service: { id: "dry-clean", name: "Wash & Fold", unit: "piece", note: "Delicate clothing", examples: "Shirts" } };
