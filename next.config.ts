@@ -5,6 +5,18 @@ const nextConfig: NextConfig = {
   env: {
     NEXT_PUBLIC_DHOBIX_APP_ENV: process.env.VERCEL_ENV ?? "development",
   },
+  // These URLs were indexed by Google but were never pages in this site. Each one now
+  // permanently redirects to the homepage section that holds the same content.
+  async redirects() {
+    return [
+      { source: "/how-it-works", destination: "/#how", statusCode: 301 },
+      { source: "/faq", destination: "/#faq", statusCode: 301 },
+      { source: "/services", destination: "/#services", statusCode: 301 },
+      { source: "/about", destination: "/#why", statusCode: 301 },
+      { source: "/contact", destination: "/#contact", statusCode: 301 },
+      { source: "/reviews", destination: "/", statusCode: 301 },
+    ];
+  },
   async headers() {
     const securityHeaders = [
       { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
