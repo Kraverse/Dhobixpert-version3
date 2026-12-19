@@ -1,12 +1,20 @@
 /** Business details used across the website. Change them here only. */
 export const SITE = {
   name: "DhobiXpert",
+  url: "https://dhobixpert.com",
   phoneDisplay: "082370 25779",
   phoneHref: "tel:+918237025779",
   whatsapp: "https://wa.me/918237025779",
   instagram: "https://www.instagram.com/dhobixpert",
   facebook: "https://www.facebook.com/share/19bMHruDQL/",
   email: "dhobixpert@gmail.com",
+  address: {
+    streetAddress: "Shop No. 13, Telange Prestige, Navare Nagar",
+    locality: "Ambernath",
+    region: "Maharashtra",
+    postalCode: "421501",
+    country: "IN",
+  },
   areaName: "Ambernath (East)",
   state: "Maharashtra",
   pinCodes: ["421501"],

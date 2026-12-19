@@ -65,6 +65,13 @@ export function Services() {
           </a>
           .
         </p>
+        <p className="small muted">
+          Learn more about{" "}
+          <Link href="/laundry-service-ambernath">laundry service</Link>,{" "}
+          <Link href="/dry-cleaning-ambernath">dry cleaning</Link>,{" "}
+          <Link href="/ironing-service-ambernath">ironing</Link> and{" "}
+          <Link href="/laundry-pickup-delivery-ambernath">pickup and delivery</Link> in Ambernath.
+        </p>
         {count > 0 && (
           <div className="basket">
             <p>

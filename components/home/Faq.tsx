@@ -22,6 +22,16 @@ const QUESTIONS = [
     "Can I change or cancel a pickup?",
     "Yes. Call or WhatsApp us with your order reference before we collect.",
   ],
+  [
+    "What services do you offer?",
+    "Wash and fold, dry cleaning, stain removal, blazer and shoe cleaning, curtain and carpet cleaning, and ironing on request. The prices are listed above.",
+  ],
+  ["Is there a minimum order?", "No. There is no minimum order."],
+  ["Is delivery free?", "Yes. There is no delivery charge in Ambernath."],
+  [
+    "पिकअप कैसे बुक करें?",
+    "वेबसाइट पर सेवाएं चुनें और पिकअप का दिन चुनें। इसके लिए अकाउंट की ज़रूरत नहीं है। सवाल हो तो WhatsApp पर पूछें।",
+  ],
 ];
 
 export function Faq() {
