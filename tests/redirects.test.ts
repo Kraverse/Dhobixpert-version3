@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import nextConfig from "@/next.config";
 import sitemap from "@/app/sitemap";
+import { SITE } from "@/lib/site";
 
 const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), "utf8");
 
@@ -12,7 +13,7 @@ const EXPECTED: Record<string, string> = {
   "/services": "/#services",
   "/about": "/#why",
   "/contact": "/#contact",
-  "/reviews": "/",
+  "/reviews": SITE.googleReviewsUrl,
 };
 
 describe("retired URLs redirect permanently", () => {
@@ -31,15 +32,23 @@ describe("retired URLs redirect permanently", () => {
     expect(rules.map((r) => r.source).sort()).toEqual(Object.keys(EXPECTED).sort());
   });
 
-  it("every redirect target section exists on the homepage", () => {
+  it("every internal redirect target section exists on the homepage", () => {
     const sources = ["../components/home/HowItWorks.tsx", "../components/home/Faq.tsx", "../components/home/Services.tsx", "../components/home/WhyUs.tsx", "../components/site/Footer.tsx"]
       .map(read)
       .join("\n");
     for (const destination of new Set(Object.values(EXPECTED))) {
-      if (!destination.includes("#")) continue;
+      if (!destination.startsWith("/#")) continue;
       const id = destination.split("#")[1];
       expect(sources, destination).toContain(`id="${id}"`);
     }
+  });
+
+  it("exposes both Google review actions in the footer", () => {
+    const footer = read("../components/site/Footer.tsx");
+    expect(footer).toContain("SITE.googleReviewsUrl");
+    expect(footer).toContain("SITE.googleWriteReviewUrl");
+    expect(footer).toContain("Customer reviews on Google");
+    expect(footer).toContain("Write a Google review");
   });
 
   it("keeps retired URLs out of the sitemap", () => {
