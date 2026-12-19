@@ -1515,3 +1515,98 @@ footer[id] {
     max-height: 60vh;
   }
 }
+
+/* Local service pages */
+.seo-page {
+  padding: 32px 0 56px;
+}
+
+.seo-wrap {
+  max-width: 860px;
+}
+
+.seo-crumbs {
+  font-size: .9rem;
+  color: var(--muted);
+  margin-bottom: 14px;
+}
+
+.seo-crumbs a {
+  color: var(--navy);
+}
+
+.seo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 24px 0 8px;
+}
+
+.seo-section {
+  margin-top: 40px;
+}
+
+.seo-section h2 {
+  margin-bottom: 10px;
+}
+
+.seo-rates {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.seo-rates li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--white);
+}
+
+.seo-rates span {
+  font-weight: 650;
+}
+
+.seo-rates small {
+  color: var(--muted);
+}
+
+.seo-list {
+  list-style: disc;
+  padding-left: 22px;
+}
+
+.seo-steps {
+  list-style: decimal;
+  padding-left: 22px;
+}
+
+.seo-list li,
+.seo-steps li {
+  margin: 8px 0;
+}
+
+@media (max-width: 700px) {
+  .seo-page {
+    padding-bottom: 96px;
+  }
+
+  .seo-actions .btn {
+    width: 100%;
+    text-align: center;
+  }
+}
+
+/* Free delivery footnote: a full-width line inside the perks list */
+.perks-terms {
+  flex-basis: 100%;
+  font-size: .85rem;
+  font-weight: 400;
+  color: var(--muted);
+}

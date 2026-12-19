@@ -5,7 +5,7 @@ import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
 import { PrototypeNote } from "@/components/site/PrototypeNote";
 
-export const metadata: Metadata = { title: "Log in" };
+export const metadata: Metadata = { title: "Log in", robots: { index: false, follow: false } };
 
 export default function LoginPage() {
   return (

@@ -19,6 +19,9 @@ export function Footer() {
           <p>
             Laundry and dry cleaning with doorstep pickup and delivery in {SITE.areaName}, {SITE.state}.
           </p>
+          <p>
+            {SITE.address.streetAddress}, {SITE.address.locality}, {SITE.address.region} {SITE.address.postalCode}
+          </p>
         </div>
         <div>
           <h2>Contact us</h2>
@@ -49,7 +52,7 @@ export function Footer() {
         </div>
       </div>
       <p className="wrap small muted footer-note">
-        © 2026 DhobiXpert. Privacy policy and terms to be published before launch.
+        © 2026 DhobiXpert. <Link href="/terms">Terms and conditions</Link>. Privacy policy to be published before launch.
       </p>
     </footer>
   );

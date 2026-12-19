@@ -1,17 +1,15 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { SITE_URL } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://dhobixpert.com"),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "DhobiXpert | Laundry Pickup & Delivery in Ambernath",
     template: "%s | DhobiXpert",
   },
   description:
-    "Book doorstep laundry pickup and delivery in Ambernath East, Maharashtra. DhobiXpert makes everyday laundry simple and convenient.",
-  alternates: {
-    canonical: "/",
-  },
+    "Laundry pickup and delivery, dry cleaning and ironing in Ambernath (East), Maharashtra. Book online or on WhatsApp, with free pickup and delivery within 5 km*.",
   robots: {
     index: true,
     follow: true,
@@ -22,11 +20,11 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    url: "https://dhobixpert.com",
+    url: SITE_URL,
     siteName: "DhobiXpert",
     title: "DhobiXpert | Laundry Pickup & Delivery in Ambernath",
     description:
-      "Book doorstep laundry pickup and delivery in Ambernath East, Maharashtra.",
+      "Laundry pickup and delivery, dry cleaning and ironing in Ambernath (East), Maharashtra.",
     locale: "en_IN",
   },
 };
