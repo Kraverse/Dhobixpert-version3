@@ -9,7 +9,7 @@ export const metadata: Metadata = {
     template: "%s | DhobiXpert",
   },
   description:
-    "Laundry pickup and delivery, dry cleaning and ironing in Ambernath (East), Maharashtra. Book online or on WhatsApp, with no delivery charge in Ambernath.",
+    "Laundry pickup and delivery, dry cleaning and ironing in Ambernath (East), Maharashtra. Book online or on WhatsApp, with free pickup and delivery within 5 km*.",
   robots: {
     index: true,
     follow: true,

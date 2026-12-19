@@ -121,6 +121,7 @@ describe("robots and sitemap", () => {
         ...SEO_PAGE_PATHS,
         "/book",
         "/track",
+        "/terms",
       ].map((path) => absoluteUrl(path)).sort(),
     );
     for (const url of urls) {
@@ -169,5 +170,27 @@ describe("source code safety", () => {
         for (const digits of OLD_NUMBER_DIGITS) expect(text, file).not.toContain(digits);
       }
     }
+  });
+});
+
+describe("free pickup and delivery wording", () => {
+  const FILES = ["app/page.tsx", "app/layout.tsx", "components/home/Hero.tsx", "components/home/WhyUs.tsx", "components/home/Faq.tsx", "lib/seo-pages.ts", "lib/assistant.ts"];
+
+  it("never claims delivery is free everywhere in Ambernath", () => {
+    for (const file of FILES) {
+      expect(read(`../${file}`), file).not.toMatch(/no delivery charge in Ambernath|Yes\. There is no delivery charge/);
+    }
+  });
+
+  it("attaches the 5 km condition and T&C reference wherever free delivery is advertised", () => {
+    expect(read("../components/home/Hero.tsx")).toContain("Free pickup and delivery*");
+    expect(read("../components/home/WhyUs.tsx")).toContain("Free pickup and delivery*");
+    expect(read("../lib/site.ts")).toContain("*T&C apply. Free pickup and delivery within 5 km of our shop.");
+  });
+
+  it("states the 5 km rule on the terms page", () => {
+    const terms = read("../app/terms/page.tsx");
+    expect(terms).toContain("within 5 km");
+    expect(terms).toContain("Additional charges may apply beyond 5 km");
   });
 });

@@ -1602,3 +1602,11 @@ footer[id] {
     text-align: center;
   }
 }
+
+/* Free delivery footnote: a full-width line inside the perks list */
+.perks-terms {
+  flex-basis: 100%;
+  font-size: .85rem;
+  font-weight: 400;
+  color: var(--muted);
+}

@@ -1,11 +1,11 @@
 import { Icon } from "@/components/site/Icon";
 import { formatRupees } from "@/lib/pricing";
 import { SERVICES } from "@/lib/services";
-import { SITE } from "@/lib/site";
+import { FREE_DELIVERY_TERMS, SITE } from "@/lib/site";
 import { Orbit } from "./Orbit";
 import { StartPickup } from "./StartPickup";
 
-const PERKS = ["Free pickup and delivery", "No minimum order", "Cash, UPI or online"];
+const PERKS = ["Free pickup and delivery*", "No minimum order", "Cash, UPI or online"];
 
 const rateOf = (id: string) => formatRupees(SERVICES.find((s) => s.id === id)!.rate);
 
@@ -30,6 +30,7 @@ export function Hero() {
               {perk}
             </li>
           ))}
+          <li className="perks-terms">{FREE_DELIVERY_TERMS}</li>
         </ul>
         <StartPickup />
       </div>

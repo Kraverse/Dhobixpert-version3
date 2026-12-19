@@ -15,6 +15,8 @@ export const SITE = {
     postalCode: "421501",
     country: "IN",
   },
+  /** Pickup and delivery are free within this distance of the shop. */
+  freeRadiusKm: 5,
   areaName: "Ambernath (East)",
   state: "Maharashtra",
   pinCodes: ["421501"],
@@ -22,6 +24,10 @@ export const SITE = {
   pickupWindow: "10 AM – 12 PM",
   deliveryWindow: "5 PM – 7 PM",
 };
+
+/** Shown wherever free pickup and delivery is advertised. */
+export const FREE_DELIVERY_TERMS =
+  "*T&C apply. Free pickup and delivery within 5 km of our shop. Additional charges may apply beyond 5 km.";
 
 /** WhatsApp chat link with the message already typed. */
 export const whatsappLink = (message: string) =>

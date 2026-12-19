@@ -14,7 +14,7 @@ import { SITE_URL, jsonLdString, localBusinessJsonLd } from "@/lib/seo";
 export const metadata: Metadata = {
   title: { absolute: "DhobiXpert | Laundry Pickup & Delivery in Ambernath" },
   description:
-    "Laundry pickup and delivery, dry cleaning and ironing in Ambernath (East), Maharashtra. Book online or on WhatsApp, with no delivery charge in Ambernath.",
+    "Laundry pickup and delivery, dry cleaning and ironing in Ambernath (East), Maharashtra. Book online or on WhatsApp, with free pickup and delivery within 5 km*.",
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",

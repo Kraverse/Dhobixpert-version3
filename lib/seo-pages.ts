@@ -201,7 +201,7 @@ export const SEO_PAGES: SeoPage[] = [
     shortName: "Pickup and delivery",
     title: "Laundry Pickup and Delivery in Ambernath",
     description:
-      "Laundry pickup and delivery from your home in Ambernath, PIN 421501. Pickup 10 AM to 12 PM and delivery 5 PM to 7 PM, with no delivery charge.",
+      "Laundry pickup and delivery from your home in Ambernath, PIN 421501. Free within 5 km* with pickup 10 AM to 12 PM and delivery 5 PM to 7 PM.",
     h1: "Laundry pickup and delivery in Ambernath",
     intro: [
       "Skip the trip to the laundry shop. DhobiXpert collects your clothes from your home in Ambernath (East), PIN 421501, and delivers them back when they're ready.",
@@ -220,9 +220,9 @@ export const SEO_PAGES: SeoPage[] = [
         ],
       },
       {
-        heading: "No delivery charge and no minimum order",
+        heading: "Free pickup and delivery*",
         paragraphs: [
-          "There is no delivery charge in Ambernath and no minimum order, so you can book a small load or a single item.",
+          "Pickup and delivery are free within 5 km of our shop. Additional charges may apply beyond 5 km, and we tell you before you confirm the booking. There is no minimum order, so you can book a small load or a single item. *T&C apply.",
         ],
       },
       {
@@ -241,7 +241,7 @@ export const SEO_PAGES: SeoPage[] = [
         "When is delivery?",
         "Delivery is between 5 PM and 7 PM. You choose the days while booking.",
       ],
-      ["Do you charge for delivery?", "No. There is no delivery charge in Ambernath."],
+      ["Do you charge for delivery?", "Delivery is free within 5 km of our shop*. Additional charges may apply beyond 5 km. *T&C apply."],
       [
         "Which areas do you cover?",
         "We pick up in Ambernath (East), Maharashtra, PIN 421501. If you're not sure we cover your area, ask us on WhatsApp.",

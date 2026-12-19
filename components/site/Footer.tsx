@@ -52,7 +52,7 @@ export function Footer() {
         </div>
       </div>
       <p className="wrap small muted footer-note">
-        © 2026 DhobiXpert. Privacy policy and terms to be published before launch.
+        © 2026 DhobiXpert. <Link href="/terms">Terms and conditions</Link>. Privacy policy to be published before launch.
       </p>
     </footer>
   );
