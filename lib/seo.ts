@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { SITE } from "./site";
+import { GOOGLE_MAPS_URL, SITE } from "./site";
 
 export const SITE_URL = SITE.url;
 
@@ -59,7 +59,7 @@ export function localBusinessJsonLd() {
       addressCountry: SITE.address.country,
     },
     areaServed: { "@type": "City", name: SITE.address.locality },
-    sameAs: [SITE.instagram, SITE.facebook],
+    sameAs: [SITE.instagram, SITE.facebook, GOOGLE_MAPS_URL],
   };
 }
 

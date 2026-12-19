@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { GOOGLE_MAPS_URL } from "./lib/site";
 
 // Expose Vercel's build-time environment label to browser code. This is not a secret.
 const nextConfig: NextConfig = {
@@ -14,7 +15,7 @@ const nextConfig: NextConfig = {
       { source: "/services", destination: "/#services", statusCode: 301 },
       { source: "/about", destination: "/#why", statusCode: 301 },
       { source: "/contact", destination: "/#contact", statusCode: 301 },
-      { source: "/reviews", destination: "/", statusCode: 301 },
+      { source: "/reviews", destination: GOOGLE_MAPS_URL, statusCode: 301 },
     ];
   },
   async headers() {

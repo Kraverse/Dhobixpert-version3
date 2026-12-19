@@ -1610,3 +1610,11 @@ footer[id] {
   font-weight: 400;
   color: var(--muted);
 }
+
+/* Customer reviews links */
+.reviews-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}

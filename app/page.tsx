@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AssistantLoader } from "@/components/assistant/AssistantLoader";
 import { Faq } from "@/components/home/Faq";
+import { Reviews } from "@/components/home/Reviews";
 import { Hero } from "@/components/home/Hero";
 import { HowItWorks } from "@/components/home/HowItWorks";
 import { Services } from "@/components/home/Services";
@@ -41,6 +42,7 @@ export default function HomePage() {
         <Services />
         <HowItWorks />
         <WhyUs />
+        <Reviews />
         <Faq />
       </main>
       <Footer />
