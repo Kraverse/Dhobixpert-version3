@@ -1,9 +1,9 @@
 /** Business details used across the website. Change them here only. */
 export const SITE = {
   name: "DhobiXpert",
-  phoneDisplay: "+91 93230 25779",
-  phoneHref: "tel:+919323025779",
-  whatsapp: "https://wa.me/919323025779",
+  phoneDisplay: "082370 25779",
+  phoneHref: "tel:+918237025779",
+  whatsapp: "https://wa.me/918237025779",
   instagram: "https://www.instagram.com/dhobixpert",
   facebook: "https://www.facebook.com/share/19bMHruDQL/",
   email: "dhobixpert@gmail.com",
