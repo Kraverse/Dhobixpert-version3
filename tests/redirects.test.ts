@@ -12,7 +12,7 @@ const EXPECTED: Record<string, string> = {
   "/services": "/#services",
   "/about": "/#why",
   "/contact": "/#contact",
-  "/reviews": "/",
+  "/reviews": "https://www.google.com/maps/search/?api=1&query=DHOBI%20XPERT&query_place_id=ChIJO3WnJdCT5zsR78OU9rKeCqc",
 };
 
 describe("retired URLs redirect permanently", () => {

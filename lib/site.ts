@@ -36,3 +36,12 @@ export const whatsappLink = (message: string) =>
 export const BOOK_ON_WHATSAPP = whatsappLink("Hi DhobiXpert, I'd like to book a pickup.");
 
 export const NEW_TAB = { target: "_blank", rel: "noreferrer" } as const;
+
+/** Links that leave the site: open in a new tab without giving the new page access to this one. */
+export const EXTERNAL_LINK = { target: "_blank", rel: "noopener noreferrer" } as const;
+
+/** DhobiXpert's Google Business profile and review form. */
+export const GOOGLE_MAPS_URL =
+  "https://www.google.com/maps/search/?api=1&query=DHOBI%20XPERT&query_place_id=ChIJO3WnJdCT5zsR78OU9rKeCqc";
+export const GOOGLE_WRITE_REVIEW_URL =
+  "https://search.google.com/local/writereview?placeid=ChIJO3WnJdCT5zsR78OU9rKeCqc";
