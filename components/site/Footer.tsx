@@ -48,6 +48,12 @@ export function Footer() {
             <li>
               <Link href="/#services">See prices</Link>
             </li>
+            <li>
+              <a href={SITE.googleReviewsUrl} {...NEW_TAB}>Customer reviews on Google</a>
+            </li>
+            <li>
+              <a href={SITE.googleWriteReviewUrl} {...NEW_TAB}>Write a Google review</a>
+            </li>
           </ul>
         </div>
       </div>
