@@ -8,6 +8,10 @@ export const SITE = {
   instagram: "https://www.instagram.com/dhobixpert",
   facebook: "https://www.facebook.com/share/19bMHruDQL/",
   email: "dhobixpert@gmail.com",
+  googleReviewsUrl:
+    "https://www.google.com/maps/search/?api=1&query=DHOBI%20XPERT&query_place_id=ChIJO3WnJdCT5zsR78OU9rKeCqc",
+  googleWriteReviewUrl:
+    "https://search.google.com/local/writereview?placeid=ChIJO3WnJdCT5zsR78OU9rKeCqc",
   address: {
     streetAddress: "Shop No. 13, Telange Prestige, Navare Nagar",
     locality: "Ambernath",
